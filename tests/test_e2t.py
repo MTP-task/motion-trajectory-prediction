@@ -264,9 +264,14 @@ def test_class_accuracy_and_residual_r():
     # A prediction of the right class that is too small still counts.
     shrunk = mean + 0.2 * (true - mean)
     assert class_accuracy(shrunk, ids, templates, mean, scale) == 1.0
+    # So does one with the same bias on every trial, here towards class 3 (as a model that
+    # predicts too small a movement is biased towards the class with the smallest one).
+    biased = shrunk + (templates[3] - mean)
+    assert class_accuracy(biased, ids, templates, mean, scale) == 1.0
     assert class_accuracy(templates[(ids + 1) % 4], ids, templates, mean, scale) == 0.0
     flat = np.broadcast_to(mean, true.shape)
     assert np.isnan(class_accuracy(flat, ids, templates, mean, scale))
+    assert np.isnan(class_accuracy(0.5 * flat, ids, templates, mean, scale))
 
     names = ["a", "b", "c"]
     no_eeg = evaluate(true, flat, ids, names, mean, templates, scale)

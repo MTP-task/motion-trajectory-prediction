@@ -31,7 +31,8 @@ Each row has the models' metrics (r, RMSE, MAE and NRMSE, as in ``summary.csv``)
 - ``residual_r``: r after subtracting the mean trajectory from both the true and the
   predicted velocities. It is 0 when a prediction adds nothing to the mean trajectory.
 - ``class_accuracy``: the share of test trials whose prediction is closest to the
-  template of their own class; chance is 0.25. See `class_accuracy`.
+  template of their own class; chance is about 0.25. A bias that a model has on every
+  trial does not count. See `class_accuracy`.
 
 Writes to ``<results-dir>/controls/``:
 
@@ -121,11 +122,17 @@ def class_templates(y, ids, idx):
 def class_accuracy(pred, ids, templates, mean, scale):
     """Return the share of trials whose prediction is closest to the template of their class.
 
-    "Closest" means the highest correlation between the prediction's deviation from the
-    mean trajectory and each template's deviation from it, over all time steps and
-    outputs, with each output divided by its standard deviation. Deviations, not the
-    velocities themselves, so the movement that all trials share does not count;
-    correlation, not distance, so a prediction that is right but too small still counts.
+    "Closest" means the highest correlation between how the trial's prediction differs
+    from the average prediction of all the given trials, and how each template differs
+    from the mean trajectory, over all time steps and outputs, with each output divided
+    by its standard deviation.
+
+    Differences, not the velocities themselves, so the movement that all trials share
+    does not count. The prediction is compared with the average prediction, not with the
+    mean trajectory, so a bias that a model has on every trial does not count either: a
+    model that predicts too small a movement on every trial would otherwise have every
+    trial assigned to the class with the smallest movement. Correlation, not distance,
+    so a prediction that is right but too small still counts.
 
     Parameters
     ----------
@@ -140,19 +147,20 @@ def class_accuracy(pred, ids, templates, mean, scale):
     Returns
     -------
     float
-        NaN if no prediction differs from the mean trajectory.
+        NaN if all predictions are the same.
     """
 
-    def unit_rows(x):
-        x = ((x - mean) / scale).reshape(len(x), -1)
+    def unit_rows(x, centre):
+        x = ((x - centre) / scale).reshape(len(x), -1)
         x = x - x.mean(axis=1, keepdims=True)
         norm = np.linalg.norm(x, axis=1, keepdims=True)
         return x / np.where(norm > 1e-12, norm, np.inf), norm.ravel() > 1e-12
 
-    p, varies = unit_rows(np.asarray(pred, dtype=np.float64))
+    pred = np.asarray(pred, dtype=np.float64)
+    p, varies = unit_rows(pred, pred.mean(axis=0))
     if not varies.any():
         return float("nan")
-    t, _ = unit_rows(np.asarray(templates, dtype=np.float64))
+    t, _ = unit_rows(np.asarray(templates, dtype=np.float64), mean)
     return float(((p @ t.T).argmax(axis=1) == ids).mean())
 
 
