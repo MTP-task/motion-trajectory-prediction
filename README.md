@@ -133,6 +133,16 @@ python -m mtp.modeling.e2t.report --results-dir reports/e2t_kd
 
 This writes `report/` in the results folder: r as mean ± SD over subjects (each subject's mean over its folds), RMSE, MAE and NRMSE per model; r per axis; paired comparisons of the MI models (mean Δr with 95% CI, paired t-test, subjects improved); per-axis paired t-tests with Holm's correction; and the per-axis figures.
 
+#### Controls: how much of the score comes from the EEG?
+
+Every trial follows the same movement at about the same time after the go cue, so a prediction that never looks at the EEG can already score a high r. To see what the EEG adds:
+
+```bash
+python -m mtp.modeling.e2t.controls --results-dir reports/e2t_kd
+```
+
+For every finished subject and fold, on the same test trials, this scores two no-EEG baselines: the mean trajectory of the training trials, and the mean trajectory of the trial's own class (it is told the true ball, so it is the best a perfect ball decoder could do). It also runs the saved MI models again, giving each test trial the EEG of another trial (`other_trial`) or of a trial of another ball (`other_class`). Two more scores tell whether a prediction has any trial or ball information: `residual_r`, the r after the mean trajectory is subtracted from both curves (0 = nothing beyond the mean trajectory), and `class_accuracy`, how often a prediction is closest to its own ball's template (chance = 0.25). The tables go to `controls/` in the results folder. The command can run while the experiment is still going, and it skips subjects and folds it has already done.
+
 #### Logging to Weights & Biases
 
 Add `--wandb` to send every subject and fold to [wandb.ai](https://wandb.ai): the losses of every epoch, the test scores and the result tables. Each subject and fold is one run, named like `s013-fold0`, in a group named after the results folder.
@@ -216,5 +226,6 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the code style and how to work with t
             ├── training.py <- Training loop, prediction and scoring
             ├── results.py  <- Checkpoints, predictions, plots and CSV tables
             ├── tracking.py <- Optional logging to Weights & Biases
-            └── report.py   <- Summary tables and figures of a finished run
+            ├── report.py   <- Summary tables and figures of a finished run
+            └── controls.py <- No-EEG baselines and other-trial-EEG controls of a run
 ```

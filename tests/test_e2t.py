@@ -250,3 +250,67 @@ def test_report_statistics():
     row = overall_table(summary, {"B1_MI_only": "B1"}, "MI_test").iloc[0]
     assert row["r_mean"] == pytest.approx(0.65)
     assert row["n_subjects"] == 2
+
+
+def test_class_accuracy_and_residual_r():
+    from mtp.modeling.e2t.controls import class_accuracy, evaluate
+
+    rng = np.random.default_rng(0)
+    mean = rng.normal(size=(30, 3))
+    templates = mean + rng.normal(size=(4, 30, 3))
+    ids = np.repeat(np.arange(4), 3)
+    scale = np.ones((1, 1, 3))
+    true = templates[ids]
+    # A prediction of the right class that is too small still counts.
+    shrunk = mean + 0.2 * (true - mean)
+    assert class_accuracy(shrunk, ids, templates, mean, scale) == 1.0
+    assert class_accuracy(templates[(ids + 1) % 4], ids, templates, mean, scale) == 0.0
+    flat = np.broadcast_to(mean, true.shape)
+    assert np.isnan(class_accuracy(flat, ids, templates, mean, scale))
+
+    names = ["a", "b", "c"]
+    no_eeg = evaluate(true, flat, ids, names, mean, templates, scale)
+    assert no_eeg["r_mean"] > 0.5
+    assert no_eeg["residual_r"] == 0.0
+    assert evaluate(true, shrunk, ids, names, mean, templates, scale)["residual_r"] == (
+        pytest.approx(1.0)
+    )
+
+
+def test_other_eeg_sources_never_give_a_trial_its_own_eeg():
+    from mtp.modeling.e2t.controls import other_eeg_sources
+
+    rng = np.random.default_rng(0)
+    ids = np.repeat(np.arange(4), 5)
+    for _ in range(20):
+        order = other_eeg_sources(ids, "other_trial", rng)
+        assert sorted(order) == list(range(len(ids)))
+        assert not (order == np.arange(len(ids))).any()
+        assert (ids[other_eeg_sources(ids, "other_class", rng)] != ids).all()
+
+
+@pytest.mark.slow
+def test_controls_rerun_the_saved_models(tmp_path):
+    import pandas as pd
+
+    from mtp.modeling.e2t import controls
+
+    harness.write_mock_data(tmp_path, subject="s001")
+    out = tmp_path / "out"
+    args = ["--data-dir", str(tmp_path), "--results-dir", str(out), "--folds", "0"]
+    args += ["--me-epochs", "1", "--mi-epochs", "1", "--device", "cpu"]
+    harness.run_cli(args, module="mtp.modeling.train_e2t")
+
+    # The re-run models must reproduce their saved predictions, or this raises.
+    controls.main(["--results-dir", str(out), "--device", "cpu", "--repeats", "2"])
+
+    per_fold = pd.read_csv(out / "controls" / "controls_per_fold.csv")
+    assert set(per_fold["eeg"]) == {"none", "own", "other_trial", "other_class"}
+    assert len(per_fold[per_fold["eeg"] == "other_class"]) == len(controls.MI_MODELS)
+    # The saved predictions give the experiment's own scores.
+    summary = pd.read_csv(out / "fold_0" / "s001" / "summary.csv").set_index("model")
+    own = per_fold[per_fold["eeg"] == "own"].set_index("source")
+    np.testing.assert_allclose(own["r_mean"], summary.loc[own.index, "r_mean"], rtol=1e-6)
+    table = pd.read_csv(out / "controls" / "controls_MI.csv")
+    assert table["source"].iloc[0] == "mean_trajectory"
+    assert table["n_subjects"].eq(1).all()

@@ -12,4 +12,7 @@ A port of ``run_e2t_kd_all_subjects_kfold.py`` (with ``e2t_core.py`` and
 - `tracking`: optional logging to Weights & Biases (``--wandb``).
 - `report`: summary tables and figures of a finished run
   (``python -m mtp.modeling.e2t.report``).
+- `controls`: no-EEG baselines and the saved MI models run on other trials' EEG,
+  which show how much of a score needs the EEG
+  (``python -m mtp.modeling.e2t.controls``).
 """
