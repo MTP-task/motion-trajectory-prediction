@@ -276,6 +276,19 @@ def subject_fold_controls(subject_dir, data_dir=None, device="cpu", repeats=3, s
 
     rows = []
     context = {}
+
+    def evaluate_all(task, preds):
+        true, test_ids, names, mean, templates = context[task]
+        metrics = [evaluate(true, p, test_ids, names, mean, templates, target_std) for p in preds]
+        return pd.DataFrame(metrics).mean().to_dict()
+
+    def add(task, source, eeg, *preds):
+        """Add a row; with several predictions, their metrics are averaged."""
+        rows.append(
+            {"subject": subject, "fold": fold, "task": task, "source": source, "eeg": eeg}
+            | evaluate_all(task, preds)
+        )
+
     for task in ("MI", "ME"):
         y, ids, names = targets[task]
         key = task.lower()
@@ -284,18 +297,9 @@ def subject_fold_controls(subject_dir, data_dir=None, device="cpu", repeats=3, s
         mean = y[nontest].mean(axis=0)
         templates = class_templates(y, ids, nontest)
         context[task] = (y[test], ids[test], names, mean, templates)
-
-        def add(source, eeg, pred, task=task):
-            true, test_ids, names, mean, templates = context[task]
-            metrics = evaluate(true, pred, test_ids, names, mean, templates, target_std)
-            rows.append(
-                {"subject": subject, "fold": fold, "task": task, "source": source, "eeg": eeg}
-                | metrics
-            )
-
-        add("mean_trajectory", "none", np.broadcast_to(mean, y[test].shape))
-        add("class_template", "none", templates[ids[test]])
-        add("true_velocities", "none", y[test])
+        add(task, "mean_trajectory", "none", np.broadcast_to(mean, y[test].shape))
+        add(task, "class_template", "none", templates[ids[test]])
+        add(task, "true_velocities", "none", y[test])
         for model in MI_MODELS if task == "MI" else ME_MODELS:
             path = subject_dir / "predictions" / f"{model}_{task}_test.npz"
             if not path.exists():
@@ -303,16 +307,15 @@ def subject_fold_controls(subject_dir, data_dir=None, device="cpu", repeats=3, s
             saved = np.load(path)
             if not np.array_equal(saved["trial_indices"], test):
                 raise ValueError(f"{path} holds other trials than the split's test trials")
-            add(model, "own", saved["predicted"])
+            add(task, model, "own", saved["predicted"])
 
     checkpoints = [m for m in MI_MODELS if (subject_dir / "checkpoints" / f"{m}.pt").exists()]
     if checkpoints:
         mi = load_condition(cfg, subject, "MI")
-        test = split["mi_test"]
-        true, test_ids, names, mean, templates = context["MI"]
-        X_test = mi.X[test]
+        X_test = mi.X[split["mi_test"]]
         del mi
         gc.collect()
+        true, test_ids = context["MI"][:2]
         rng = np.random.default_rng([seed, fold, zlib.crc32(subject.encode())])
         sources = {
             kind: [other_eeg_sources(test_ids, kind, rng) for _ in range(repeats)]
@@ -323,30 +326,24 @@ def subject_fold_controls(subject_dir, data_dir=None, device="cpu", repeats=3, s
                 subject_dir / "checkpoints" / f"{name}.pt", cfg, X_test.shape[1], device
             )
             own = predict_trials(model, X_test, ckpt, true.shape[1], device)
-            saved = np.load(subject_dir / "predictions" / f"{name}_MI_test.npz")["predicted"]
-            worst = (np.abs(own - saved).max(axis=(0, 1)) / target_std.ravel()).max()
-            if worst > RERUN_TOLERANCE:
-                raise ValueError(
-                    f"{subject} fold {fold} {name}: the re-run model differs from its saved "
-                    f"predictions by {worst:.2e} standard deviations"
-                )
-            for kind, choices in sources.items():
-                metrics = [
-                    evaluate(
-                        true,
-                        predict_trials(model, X_test[order], ckpt, true.shape[1], device),
-                        test_ids,
-                        names,
-                        mean,
-                        templates,
-                        target_std,
+            saved_path = subject_dir / "predictions" / f"{name}_MI_test.npz"
+            if saved_path.exists():
+                saved = np.load(saved_path)["predicted"]
+                worst = (np.abs(own - saved).max(axis=(0, 1)) / target_std.ravel()).max()
+                if worst > RERUN_TOLERANCE:
+                    raise ValueError(
+                        f"{subject} fold {fold} {name}: the re-run model differs from its "
+                        f"saved predictions by {worst:.2e} standard deviations"
                     )
+            else:
+                # A run with --no-predictions: score the model's own EEG from the re-run.
+                add("MI", name, "own", own)
+            for kind, choices in sources.items():
+                preds = [
+                    predict_trials(model, X_test[order], ckpt, true.shape[1], device)
                     for order in choices
                 ]
-                rows.append(
-                    {"subject": subject, "fold": fold, "task": "MI", "source": name, "eeg": kind}
-                    | pd.DataFrame(metrics).mean().to_dict()
-                )
+                add("MI", name, kind, *preds)
             del model
         del X_test
         gc.collect()

@@ -300,6 +300,10 @@ def test_controls_rerun_the_saved_models(tmp_path):
     args = ["--data-dir", str(tmp_path), "--results-dir", str(out), "--folds", "0"]
     args += ["--me-epochs", "1", "--mi-epochs", "1", "--device", "cpu"]
     harness.run_cli(args, module="mtp.modeling.train_e2t")
+    subject_dir = out / "fold_0" / "s001"
+    summary = pd.read_csv(subject_dir / "summary.csv").set_index("model")
+    # Without saved predictions, the model's own EEG is scored by running it again.
+    (subject_dir / "predictions" / "B1_MI_only_MI_test.npz").unlink()
 
     # The re-run models must reproduce their saved predictions, or this raises.
     controls.main(["--results-dir", str(out), "--device", "cpu", "--repeats", "2"])
@@ -307,9 +311,9 @@ def test_controls_rerun_the_saved_models(tmp_path):
     per_fold = pd.read_csv(out / "controls" / "controls_per_fold.csv")
     assert set(per_fold["eeg"]) == {"none", "own", "other_trial", "other_class"}
     assert len(per_fold[per_fold["eeg"] == "other_class"]) == len(controls.MI_MODELS)
-    # The saved predictions give the experiment's own scores.
-    summary = pd.read_csv(out / "fold_0" / "s001" / "summary.csv").set_index("model")
+    # The own-EEG rows give the experiment's own scores.
     own = per_fold[per_fold["eeg"] == "own"].set_index("source")
+    assert "B1_MI_only" in own.index
     np.testing.assert_allclose(own["r_mean"], summary.loc[own.index, "r_mean"], rtol=1e-6)
     table = pd.read_csv(out / "controls" / "controls_MI.csv")
     assert table["source"].iloc[0] == "mean_trajectory"
