@@ -115,7 +115,7 @@ python -m mtp.modeling.train_e2t --subject s013 --folds 0     # one subject, one
 python -m mtp.modeling.train_e2t --skip-existing              # all subjects and folds; resumes
 ```
 
-With the default settings (up to 200 epochs per stage), one subject and fold takes about an hour on a laptop GPU, so the full run of 18 subjects and 5 folds takes days. `--skip-existing` skips the subject-fold pairs that already finished, so an interrupted run can be started again. `--help` lists every setting.
+With the default settings, each of the 8 training stages runs 100 to 200 epochs, and an epoch takes about 3.5 s on a laptop RTX 4060. One subject and fold therefore takes one to two hours, and the full run of 18 subjects and 5 folds takes about a week. `--skip-existing` skips the subject-fold pairs that already finished, so an interrupted run can be started again. `--help` lists every setting.
 
 Results go to `reports/e2t_kd/` (change it with `--results-dir`):
 
