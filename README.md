@@ -25,7 +25,7 @@ The raw recordings go through four steps. The first three are Jupyter notebooks,
 
 In step 4, the EEG of each trial (−2 to 7 s around movement onset) is split into six frequency bands: 0.5–1, 1–4, 4–8, 8–13, 13–30 and 30–45 Hz. Each band is filtered over the whole epoch before the 0–5 s window is cut out, so the filter's edge effects stay outside the part the model sees. Each band is then normalized per trial and channel.
 
-**A note on the imagined trials.** An imagined reach has no movement to measure, so step 2 gives every imagined trial the same target: the average of that subject's real reaches to the same ball. A model can therefore score well on MI just by recognizing which ball was imagined. Keep this in mind when you compare ME and MI results.
+**A note on the imagined trials.** An imagined reach has no movement to measure. Step 2 in this repo gives every imagined trial the same target: the average of that subject's real reaches to the same ball. In the data shared on Google Drive in November 2026, the MI targets differ from trial to trial instead, as smooth curves around that same average; the EEG, labels and ME targets are unchanged. The code that made these MI targets is not in this repo yet. Either way the MI targets are not measured movements, and a model can score well on MI by recognizing which ball was imagined. Keep this in mind when you compare ME and MI results.
 
 ### Models
 
