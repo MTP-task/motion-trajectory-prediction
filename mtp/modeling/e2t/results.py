@@ -40,6 +40,8 @@ class SubjectResults:
         Target and IMU scaling from `scale_condition_data`.
     slices : list of tuple
         Sliding windows from `make_window_slices`.
+    tracker : WandbTracker, optional
+        Also sends the test scores to wandb.
 
     Attributes
     ----------
@@ -47,13 +49,14 @@ class SubjectResults:
         Rows of ``training_history.csv``, ``summary.csv`` and ``axis_metrics.csv``.
     """
 
-    def __init__(self, cfg, subject, fold, outdir, scaling, slices):
+    def __init__(self, cfg, subject, fold, outdir, scaling, slices, tracker=None):
         self.cfg = cfg
         self.subject = subject
         self.fold = fold
         self.outdir = Path(outdir)
         self.scaling = scaling
         self.slices = slices
+        self.tracker = tracker
         self.history, self.summary, self.axes = [], [], []
 
     def evaluate(self, name, model, loader, kind, task, data, test_idx, device):
@@ -96,6 +99,8 @@ class SubjectResults:
             )
         if task == "MI" and self.cfg.plots and self.cfg.plot_trials > 0:
             self._plot(name, true, pred, data.names)
+        if self.tracker is not None:
+            self.tracker.log_test(name, task, results)
         log.info(
             "  %-25s %s_test: r=%.4f, RMSE=%.4f, MAE=%.4f",
             name,

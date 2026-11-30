@@ -45,6 +45,7 @@ from mtp.modeling.e2t import data as e2t_data
 from mtp.modeling.e2t.losses import KD_MODES
 from mtp.modeling.e2t.models import E2TStudent, E2TTeacher
 from mtp.modeling.e2t.results import SubjectResults, aggregate_all_folds, aggregate_fold
+from mtp.modeling.e2t.tracking import WandbTracker
 from mtp.modeling.e2t.training import train
 from mtp.modeling.experiment import resolve_device
 
@@ -89,7 +90,7 @@ def make_model(cfg, n_channels, out_dim, target_len, teacher=False):
     )
 
 
-def run_subject(cfg, subject, fold, fold_dir, device):
+def run_subject(cfg, subject, fold, fold_dir, device, tracker=None):
     """Train and test every model for one subject in one fold, and save the results.
 
     The order of the seeds, models and training stages is the original script's, so
@@ -103,6 +104,12 @@ def run_subject(cfg, subject, fold, fold_dir, device):
     fold_dir : Path
         The fold's results folder; the subject gets a subfolder.
     device : str
+    tracker : WandbTracker, optional
+        Also sends every epoch and the test scores to wandb.
+
+    Returns
+    -------
+    SubjectResults
     """
     set_seed(cfg.seed)
     outdir = fold_dir / subject
@@ -152,7 +159,7 @@ def run_subject(cfg, subject, fold, fold_dir, device):
     mi_train = loader(mi, tr_mi, shuffle=True)
     mi_val, mi_test = loader(mi, va_mi), loader(mi, te_mi)
 
-    results = SubjectResults(cfg, subject, fold, outdir, scaling, slices)
+    results = SubjectResults(cfg, subject, fold, outdir, scaling, slices, tracker)
     meta = {
         "fold": fold,
         "n_folds": cfg.n_folds,
@@ -181,6 +188,7 @@ def run_subject(cfg, subject, fold, fold_dir, device):
             lr=lr,
             teacher=teacher,
             mode=mode,
+            log_epoch=tracker.log_epoch if tracker is not None else None,
         )
 
     def new_student():
@@ -259,20 +267,27 @@ def run_subject(cfg, subject, fold, fold_dir, device):
 
     results.save(time.time() - started)
     log.info("[%s] finished. %d train/test condition rows.", subject, len(results.summary))
+    return results
 
 
 def run_subject_logged(cfg, subject, fold, fold_dir, device):
-    """Run `run_subject` with its log also written to ``<subject folder>/run.log``."""
+    """Run `run_subject`, logging to ``<subject folder>/run.log`` and, with ``--wandb``, to wandb."""
     log_path = fold_dir / subject / "run.log"
     log_path.parent.mkdir(parents=True, exist_ok=True)
     handler = logging.FileHandler(log_path, mode="w", encoding="utf-8")
     handler.setFormatter(logging.Formatter(LOG_FORMAT, "%Y-%m-%d " + LOG_DATEFMT))
     logging.getLogger().addHandler(handler)
+    tracker = WandbTracker(cfg, subject, fold) if cfg.wandb else None
     try:
-        run_subject(cfg, subject, fold, fold_dir, device)
+        results = run_subject(cfg, subject, fold, fold_dir, device, tracker)
     except Exception:
         log.exception("Subject %s fold %d failed", subject, fold)
+        if tracker is not None:
+            tracker.finish(failed=True)
         raise
+    else:
+        if tracker is not None:
+            tracker.finish(results.summary, results.axes)
     finally:
         logging.getLogger().removeHandler(handler)
         handler.close()
@@ -319,6 +334,8 @@ def main(argv=None):
     device = resolve_device(cfg.device)
     root = cfg.results_dir
     root.mkdir(parents=True, exist_ok=True)
+    if cfg.wandb:
+        log.info("Logging each subject and fold to wandb")
     if cfg.target_stream == "all_kin":
         log.warning(
             "all_kin uses the six IMU signals as BOTH teacher input and target outputs. "

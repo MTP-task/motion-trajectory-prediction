@@ -9,4 +9,7 @@ A port of ``run_e2t_kd_all_subjects_kfold.py`` (with ``e2t_core.py`` and
 - `data`: model input, cross-validation splits and sliding windows.
 - `training`: the training loop, prediction and scoring.
 - `results`: checkpoints, predictions, plots and the CSV tables.
+- `tracking`: optional logging to Weights & Biases (``--wandb``).
+- `report`: summary tables and figures of a finished run
+  (``python -m mtp.modeling.e2t.report``).
 """

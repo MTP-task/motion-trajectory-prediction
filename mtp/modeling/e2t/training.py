@@ -163,6 +163,7 @@ def train(
     lr,
     teacher=None,
     mode=None,
+    log_epoch=None,
 ):
     """Train a model for one stage and keep the weights of its best epoch.
 
@@ -191,6 +192,8 @@ def train(
         Frozen teacher for kind "kd".
     mode : {"feature", "new"}, optional
         KD loss for kind "kd".
+    log_epoch : callable, optional
+        Called with each new history row, for example to send it to wandb.
 
     Returns
     -------
@@ -219,6 +222,8 @@ def train(
         for phase in ("train", "val"):
             row.update({f"{phase}_{k}": v for k, v in averages[phase].items()})
         history.append(row)
+        if log_epoch is not None:
+            log_epoch(row)
 
         score = {
             "val_loss": -averages["val"]["total"],

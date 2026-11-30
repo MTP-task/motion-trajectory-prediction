@@ -21,4 +21,5 @@ pytest
 python-dotenv
 ruff
 seaborn
+wandb
 -e .

@@ -25,3 +25,19 @@ def test_e2t_results_match_golden(tmp_path):
 
     actual = harness.read_e2t_results(tmp_path / "out")
     harness.assert_same_results(actual, harness.load_e2t_golden())
+
+
+def test_wandb_logging_does_not_change_results(tmp_path, monkeypatch):
+    pytest.importorskip("wandb")
+    # Offline: the runs are written to the results folder and never uploaded.
+    monkeypatch.setenv("WANDB_MODE", "offline")
+    data_dir = tmp_path / "data"
+    data_dir.mkdir()
+    harness.write_mock_data(data_dir, subject=harness.E2T_SUBJECT)
+
+    args = [*harness.e2t_cli_args(data_dir, tmp_path / "out"), "--wandb"]
+    harness.run_cli(args, module="mtp.modeling.train_e2t")
+
+    actual = harness.read_e2t_results(tmp_path / "out")
+    harness.assert_same_results(actual, harness.load_e2t_golden())
+    assert len(list((tmp_path / "out" / "wandb").glob("offline-run-*"))) == 2  # one per fold

@@ -349,6 +349,9 @@ class E2TConfig:
         Number of MI test trials to plot for each model.
     log_every : int
         Log every this many epochs.
+    wandb : bool
+        Also log every subject and fold to Weights & Biases, with the account settings
+        from ``.env`` (see ``sample.env`` and `mtp.modeling.e2t.tracking`).
     torch_threads : int
         CPU threads for PyTorch; 0 keeps PyTorch's default.
     device : str
@@ -400,6 +403,7 @@ class E2TConfig:
     plots: bool = True
     plot_trials: int = 0
     log_every: int = 5
+    wandb: bool = False
     torch_threads: int = 0
     device: str = "auto"
 

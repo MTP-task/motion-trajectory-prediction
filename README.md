@@ -123,6 +123,25 @@ Results go to `reports/e2t_kd/` (change it with `--results-dir`):
 - `fold_<k>/*_all_subjects.csv`: the tables of all finished subjects in that fold
 - `*_all_folds.csv` and `*_mean_std_by_subject.csv`: all folds, and the mean and SD over folds per subject and model
 
+The results slides used all 15 outputs (`--target-stream all_kin`); the default is the 9 joint velocities. With `all_kin` the teacher gets the 6 IMU signals as input and must also predict them, so its scores are not a fair comparison with the students.
+
+To summarize a run as in the results slides:
+
+```bash
+python -m mtp.modeling.e2t.report --results-dir reports/e2t_kd
+```
+
+This writes `report/` in the results folder: r as mean ± SD over subjects (each subject's mean over its folds), RMSE, MAE and NRMSE per model; r per axis; paired comparisons of the MI models (mean Δr with 95% CI, paired t-test, subjects improved); per-axis paired t-tests with Holm's correction; and the per-axis figures.
+
+#### Logging to Weights & Biases
+
+Add `--wandb` to send every subject and fold to [wandb.ai](https://wandb.ai): the losses of every epoch, the test scores and the result tables. Each subject and fold is one run, named like `s013-fold0`, in a group named after the results folder.
+
+1. Copy `sample.env` to `.env` and put your API key from https://wandb.ai/authorize in `WANDB_API_KEY`. `.env` is ignored by git.
+2. Run with `--wandb`, for example `python -m mtp.modeling.train_e2t --wandb --skip-existing`.
+
+Without a key, the runs are saved offline in `<results-dir>/wandb/`; upload them later with `wandb sync <results-dir>/wandb/offline-run-*`. `.env` is read again before each subject and fold, so a key added during a long run is used from the next one. Logging does not change the results.
+
 ### Tests
 
 ```bash
@@ -144,6 +163,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the code style and how to work with t
 ├── CONTRIBUTING.md        <- Code style and how to work with the tests
 ├── pyproject.toml         <- Package metadata and the ruff and pytest settings
 ├── requirements.txt       <- Dependencies; the libraries that affect results are pinned
+├── sample.env             <- Template for .env, the private settings such as the wandb key
 │
 ├── data                   <- Local data, not in git
 │   ├── external
@@ -194,5 +214,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the code style and how to work with t
             ├── losses.py   <- Regression loss and the two distillation losses
             ├── data.py     <- Model input, cross-validation splits, sliding windows
             ├── training.py <- Training loop, prediction and scoring
-            └── results.py  <- Checkpoints, predictions, plots and CSV tables
+            ├── results.py  <- Checkpoints, predictions, plots and CSV tables
+            ├── tracking.py <- Optional logging to Weights & Biases
+            └── report.py   <- Summary tables and figures of a finished run
 ```

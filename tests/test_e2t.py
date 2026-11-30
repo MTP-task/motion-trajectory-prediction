@@ -204,3 +204,49 @@ def test_e2t_failed_subject_does_not_stop_the_others(tmp_path):
     failures = (tmp_path / "out" / "failures.csv").read_text()
     assert "s001" in failures and "FileNotFoundError" in failures
     assert (tmp_path / "out" / "fold_0" / "s002" / "SUCCESS.json").exists()
+
+
+def test_wandb_mode_reads_env_file_and_falls_back_to_offline(tmp_path, monkeypatch):
+    from pathlib import Path
+
+    from mtp.modeling.e2t.tracking import wandb_mode
+
+    monkeypatch.setattr(Path, "home", lambda: tmp_path)  # no ~/.netrc from `wandb login`
+    for key in ("WANDB_API_KEY", "WANDB_MODE"):
+        monkeypatch.delenv(key, raising=False)
+    env_file = tmp_path / ".env"
+    env_file.write_text("WANDB_API_KEY=\nWANDB_MODE=\n")
+    assert wandb_mode(env_file) == "offline"
+    env_file.write_text("WANDB_API_KEY=abc123\n")
+    assert wandb_mode(env_file) == "online"
+    monkeypatch.setenv("WANDB_MODE", "disabled")
+    assert wandb_mode(env_file) == "disabled"
+
+
+def test_report_statistics():
+    import pandas as pd
+
+    from mtp.modeling.e2t.report import holm, overall_table, paired_comparison
+
+    np.testing.assert_allclose(holm([0.01, 0.04, 0.03]), [0.03, 0.06, 0.06])
+    result = paired_comparison([0.6, 0.7, 0.8], [0.5, 0.65, 0.8])
+    assert result["mean_diff"] == pytest.approx(0.05)
+    assert (result["improved"], result["n"]) == (2, 3)
+    assert result["ci_low"] < 0.05 < result["ci_high"]
+
+    # Each subject counts once, with the mean over its folds.
+    summary = pd.DataFrame(
+        {
+            "subject": ["s1", "s1", "s2"],
+            "model": "B1_MI_only",
+            "task": "MI_test",
+            "fold": [0, 1, 0],
+            "r_mean": [0.4, 0.6, 0.8],
+            "rmse_mean": 1.0,
+            "mae_mean": 1.0,
+            "nrmse_mean": 1.0,
+        }
+    )
+    row = overall_table(summary, {"B1_MI_only": "B1"}, "MI_test").iloc[0]
+    assert row["r_mean"] == pytest.approx(0.65)
+    assert row["n_subjects"] == 2
