@@ -19,18 +19,19 @@ python -m pytest
 
 ## When a change alters the results
 
-`tests/test_golden.py` runs every baseline on small random data and compares the result tables with the ones saved in `tests/golden/`. If it fails, your change altered the results.
+`tests/test_golden.py` runs every baseline on small random data and compares the result tables with the ones saved in `tests/golden/`. `tests/test_e2t_golden.py` does the same for the E2T experiment with `tests/golden_e2t/`. If one fails, your change altered the results.
 
 If that is a mistake, fix the change. If you meant to change the results, regenerate the tables and say why in the commit message:
 
 ```bash
-python tests/make_golden.py
+python tests/make_golden.py       # baselines
+python tests/make_golden_e2t.py   # E2T experiment
 ```
 
 Keep such changes in their own commit, so the history shows which commit changed the numbers.
 
 ## Settings and data
 
-New settings go into `Config` in `mtp/config.py`, with a default that keeps the current behavior and an entry in its `Attributes` section. They then become command-line options automatically.
+New settings go into `Config` (baselines) or `E2TConfig` (E2T experiment) in `mtp/config.py`, with a default that keeps the current behavior and an entry in its `Attributes` section. They then become command-line options automatically.
 
 Never commit data. `data/` is ignored by git, and the recordings are human-subject data.

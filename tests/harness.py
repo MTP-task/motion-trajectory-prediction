@@ -1,7 +1,8 @@
-"""Helpers shared by the tests: mock data, running the pipeline, and comparing results.
+"""Helpers shared by the tests: mock data, running the pipelines, and comparing results.
 
-The pipeline runs in a subprocess through its command line, as
-``python -m mtp.modeling.train ...``.
+The pipelines run in a subprocess through their command line, as
+``python -m mtp.modeling.train ...`` (the baselines) or
+``python -m mtp.modeling.train_e2t ...`` (the E2T experiment).
 """
 
 import os
@@ -19,6 +20,17 @@ GOLDEN_DIR = Path(__file__).resolve().parent / "golden"
 SUBJECT = "mock"
 # The "config" sheet contains temp-folder paths, so it is not compared.
 SHEETS = ["summary", "axis_metrics", "stages"]
+
+E2T_GOLDEN_DIR = Path(__file__).resolve().parent / "golden_e2t"
+# The original E2T script, which made the first golden tables, only combined subjects
+# whose names start with "s".
+E2T_SUBJECT = "s001"
+E2T_TABLES = [
+    "summary_all_folds",
+    "axis_metrics_all_folds",
+    "training_history_all_folds",
+    "summary_mean_std_by_subject",
+]
 
 
 def mock_cli_args(data_dir):
@@ -98,8 +110,8 @@ def run_package(data_dir):
     return run_cli(mock_cli_args(data_dir))
 
 
-def run_cli(args, check=True, gpu=False):
-    """Run ``python -m mtp.modeling.train`` with `args` and return the finished process.
+def run_cli(args, check=True, gpu=False, module="mtp.modeling.train"):
+    """Run ``python -m <module>`` with `args` and return the finished process.
 
     Parameters
     ----------
@@ -110,6 +122,8 @@ def run_cli(args, check=True, gpu=False):
     gpu : bool
         Let the run see the GPU. By default it is hidden, because the golden results
         are CPU results.
+    module : str
+        "mtp.modeling.train" for the baselines, "mtp.modeling.train_e2t" for E2T.
     """
     env = {**os.environ, "PYTHONIOENCODING": "utf-8"}
     if not gpu:
@@ -117,7 +131,7 @@ def run_cli(args, check=True, gpu=False):
         # on Windows, where an empty CUDA_VISIBLE_DEVICES still exposes the GPU.
         env["CUDA_VISIBLE_DEVICES"] = "-1"
     proc = subprocess.run(
-        [sys.executable, "-m", "mtp.modeling.train", *args],
+        [sys.executable, "-m", module, *args],
         cwd=REPO_ROOT,
         env=env,
         capture_output=True,
@@ -155,12 +169,59 @@ def load_golden(golden_dir=GOLDEN_DIR):
     return {sheet: pd.read_csv(golden_dir / f"{sheet}.csv") for sheet in SHEETS}
 
 
+def e2t_cli_args(data_dir, results_dir):
+    """Return options that run the E2T experiment on mock data: 2 folds, 2 epochs per stage."""
+    return [
+        "--subject",
+        E2T_SUBJECT,
+        "--data-dir",
+        str(data_dir),
+        "--results-dir",
+        str(results_dir),
+        "--folds",
+        "0",
+        "1",
+        "--me-epochs",
+        "2",
+        "--mi-epochs",
+        "2",
+        "--patience",
+        "1",
+        "--no-checkpoints",
+        "--no-predictions",
+        "--device",
+        "cpu",
+    ]
+
+
+def run_e2t_package(data_dir, results_dir):
+    """Run the current E2T experiment on the mock data in `data_dir`."""
+    return run_cli(e2t_cli_args(data_dir, results_dir), module="mtp.modeling.train_e2t")
+
+
+def read_e2t_results(results_dir):
+    """Read the combined E2T tables into DataFrames, keyed by table name."""
+    return {name: pd.read_csv(Path(results_dir) / f"{name}.csv") for name in E2T_TABLES}
+
+
+def save_e2t_golden(results, golden_dir=E2T_GOLDEN_DIR):
+    """Save results from `read_e2t_results` as the expected E2T results."""
+    golden_dir.mkdir(exist_ok=True)
+    for name, df in results.items():
+        df.to_csv(golden_dir / f"{name}.csv", index=False)
+
+
+def load_e2t_golden(golden_dir=E2T_GOLDEN_DIR):
+    """Load the expected E2T results saved by `save_e2t_golden`."""
+    return {name: pd.read_csv(golden_dir / f"{name}.csv") for name in E2T_TABLES}
+
+
 def assert_same_results(actual, expected, rtol=1e-5, atol=1e-8):
     """Check that two sets of results have the same columns, rows and values.
 
     Numbers must match within `rtol` and `atol`; text must match exactly.
     """
-    for sheet in SHEETS:
+    for sheet in expected:
         a, e = actual[sheet], expected[sheet]
         assert list(a.columns) == list(e.columns), f"{sheet}: columns differ"
         assert len(a) == len(e), f"{sheet}: {len(a)} rows, expected {len(e)}"

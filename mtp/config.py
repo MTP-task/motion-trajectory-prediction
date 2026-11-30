@@ -14,8 +14,9 @@ each choice of `Config.target_stream`, in output order.
 Each trial has a label from 101 to 104 for its target, ball 1 to 4.
 `LABEL_TO_TARGET_ID` turns the labels into the target indices 0 to 3 used in the code.
 
-`Config` holds the settings of one run. Every setting can also be given on the command
-line; see ``python -m mtp.modeling.train --help``.
+`Config` holds the settings of one run of the baselines and `E2TConfig` those of the E2T
+knowledge-distillation experiment. Every setting can also be given on the command line;
+see ``python -m mtp.modeling.train --help`` and ``python -m mtp.modeling.train_e2t --help``.
 """
 
 import argparse
@@ -231,38 +232,23 @@ class Config:
             raise TypeError(f"subject must be one ID such as 's026', got {self.subject!r}")
         self.data_dir = Path(self.data_dir)
         self.results_dir = Path(self.results_dir)
-        self._check_choices()
+        _check_choices(self)
         self._check_ranges()
-
-    def _check_choices(self):
-        for f in fields(self):
-            choices = f.metadata.get("choices")
-            if choices is None:
-                continue
-            value = getattr(self, f.name)
-            for item in value if isinstance(value, list) else [value]:
-                if item not in choices:
-                    raise ValueError(f"{f.name}: {item!r} is not one of {list(choices)}")
-
-        if not re.fullmatch(r"auto|cpu|cuda(:\d+)?", self.device):
-            raise ValueError(
-                f"device: {self.device!r} must be 'auto', 'cpu', 'cuda' or 'cuda:<index>'"
-            )
 
     def _check_ranges(self):
         for name in ("test_fraction", "val_fraction"):
             if not 0 < getattr(self, name) < 1:
                 raise ValueError(f"{name} must be between 0 and 1, got {getattr(self, name)}")
-        for name in (
+        _check_at_least(
+            self,
+            1,
             "batch_size",
             "pretrain_epochs",
             "finetune_epochs",
             "patience_pretrain",
             "patience_finetune",
             "latent_dim",
-        ):
-            if getattr(self, name) < 1:
-                raise ValueError(f"{name} must be at least 1, got {getattr(self, name)}")
+        )
 
     @property
     def result_xlsx_path(self) -> Path:
@@ -270,8 +256,189 @@ class Config:
         return self.results_dir / f"baseline_results_{self.subject}_multihead.xlsx"
 
 
-def add_config_arguments(parser: argparse.ArgumentParser, skip=("subject",)):
-    """Add a command-line option for each `Config` field.
+def _check_choices(cfg):
+    """Check the fields that have a list of choices, and the device name."""
+    for f in fields(cfg):
+        choices = f.metadata.get("choices")
+        if choices is None:
+            continue
+        value = getattr(cfg, f.name)
+        for item in value if isinstance(value, list) else [value]:
+            if item not in choices:
+                raise ValueError(f"{f.name}: {item!r} is not one of {list(choices)}")
+
+    if not re.fullmatch(r"auto|cpu|cuda(:\d+)?", cfg.device):
+        raise ValueError(f"device: {cfg.device!r} must be 'auto', 'cpu', 'cuda' or 'cuda:<index>'")
+
+
+def _check_at_least(cfg, minimum, *names):
+    for name in names:
+        if getattr(cfg, name) < minimum:
+            raise ValueError(f"{name} must be at least {minimum}, got {getattr(cfg, name)}")
+
+
+@dataclass
+class E2TConfig:
+    """Settings for the E2T knowledge-distillation experiment (`mtp.modeling.train_e2t`).
+
+    The defaults are those of the original script, ``run_e2t_kd_all_subjects_kfold.py``.
+    Unlike `Config`, one run covers several subjects and cross-validation folds; the
+    subjects are given on the command line.
+
+    Attributes
+    ----------
+    data_dir : Path
+        Folder with the step 3 output files.
+    results_dir : Path
+        Folder for the results: one subfolder per fold, and in it one per subject.
+    target_stream : {"all_xyz", "all_kin"}
+        "all_xyz" predicts the 9 joint velocities. "all_kin" adds the 6 IMU signals,
+        which the teacher also gets as input, so the teacher can copy them.
+    seed : int
+        Random seed. Each training stage reseeds from it.
+    n_folds : int
+        Number of stratified cross-validation folds. Each trial is tested in one fold.
+    folds : list of int
+        Folds to run, counted from 0. Empty runs all folds.
+    whole_epochs : bool
+        Feed the whole 0-5 s trial to the model instead of sliding windows.
+    window_sec, stride_sec : float
+        Length and step of the sliding windows, in seconds.
+    target_scaler_mode : {"mi_train_only", "me_mi_train"}
+        Which training trials set the mean and standard deviation used to scale the
+        velocity targets. "mi_train_only" keeps the MI-only model free of ME data.
+    batch_size : int
+        Windows per training batch.
+    me_epochs, mi_epochs : int
+        Maximum number of epochs for ME training and for MI training.
+    patience : int
+        A stage stops after this many epochs without a better validation score.
+    me_lr, mi_lr : float
+        AdamW learning rates for ME and MI training.
+    weight_decay : float
+        AdamW weight decay.
+    model_dim, heads, layers, ff_dim : int
+        Width of the E2T model, attention heads, Transformer layers and the size of
+        their feed-forward part. `model_dim` must be divisible by `heads`.
+    dropout : float
+        Dropout rate.
+    sinc_filters, sinc_kernel : int
+        Number of learnable band-pass filters and their length in samples.
+    task_corr_weight : float
+        Weight of the (1 - correlation) term in the regression loss of the MI-only,
+        ME-to-MI, teacher and feature-KD models.
+    new_task_corr_weight : float
+        The same weight for the proposed KD student. Zero gives Huber loss only.
+    feature_weight : float
+        Weight of the feature-matching term in both KD losses.
+    traj_weight : float
+        Weight of the term that pulls the student's velocities toward the teacher's.
+    temporal_weight : float
+        Proposed KD only: weight of (1 - CCC) between student and teacher over time.
+    teacher_eeg_aux_weight : float
+        Weight of the teacher's extra EEG-only prediction in its loss, which keeps the
+        teacher's EEG features useful without the IMU.
+    checkpoint_monitor : {"val_loss", "val_task", "val_r_mean"}
+        What picks the best epoch: total validation loss, its supervised part, or
+        the mean validation correlation.
+    b1, b2, feature_kd, new_kd : bool
+        Which student models to train. The teacher is always trained.
+    checkpoints, predictions, plots : bool
+        Save model weights, test predictions and MI plots.
+    plot_trials : int
+        Number of MI test trials to plot for each model.
+    log_every : int
+        Log every this many epochs.
+    torch_threads : int
+        CPU threads for PyTorch; 0 keeps PyTorch's default.
+    device : str
+        "auto" uses the GPU when there is one. Otherwise "cpu", "cuda" or
+        "cuda:<index>".
+    """
+
+    data_dir: Path = PROJ_ROOT / "data" / "processed"
+    results_dir: Path = PROJ_ROOT / "reports" / "e2t_kd"
+    target_stream: str = field(default="all_xyz", metadata={"choices": ("all_xyz", "all_kin")})
+    seed: int = 42
+    n_folds: int = 5
+    folds: list[int] = field(default_factory=list)
+    whole_epochs: bool = False
+    window_sec: float = 3.0
+    stride_sec: float = 0.5
+    target_scaler_mode: str = field(
+        default="mi_train_only", metadata={"choices": ("mi_train_only", "me_mi_train")}
+    )
+    batch_size: int = 8
+    me_epochs: int = 200
+    mi_epochs: int = 200
+    patience: int = 100
+    me_lr: float = 1e-3
+    mi_lr: float = 1e-4
+    weight_decay: float = 1e-4
+    model_dim: int = 64
+    heads: int = 4
+    layers: int = 2
+    ff_dim: int = 128
+    dropout: float = 0.2
+    sinc_filters: int = 8
+    sinc_kernel: int = 251
+    task_corr_weight: float = 0.10
+    new_task_corr_weight: float = 0.0
+    feature_weight: float = 0.1
+    traj_weight: float = 0.5
+    temporal_weight: float = 0.1
+    teacher_eeg_aux_weight: float = 0.2
+    checkpoint_monitor: str = field(
+        default="val_loss", metadata={"choices": ("val_loss", "val_task", "val_r_mean")}
+    )
+    b1: bool = True
+    b2: bool = True
+    feature_kd: bool = True
+    new_kd: bool = True
+    checkpoints: bool = True
+    predictions: bool = True
+    plots: bool = True
+    plot_trials: int = 0
+    log_every: int = 5
+    torch_threads: int = 0
+    device: str = "auto"
+
+    def __post_init__(self):
+        """Check the settings and turn the folder settings into `Path` objects."""
+        self.data_dir = Path(self.data_dir)
+        self.results_dir = Path(self.results_dir)
+        _check_choices(self)
+        _check_at_least(self, 1, "model_dim", "heads", "layers", "sinc_filters", "sinc_kernel")
+        if self.model_dim % self.heads:
+            raise ValueError(f"model_dim ({self.model_dim}) must be divisible by heads")
+        _check_at_least(self, 1, "batch_size", "me_epochs", "mi_epochs", "patience", "log_every")
+        _check_at_least(self, 0, "plot_trials", "torch_threads")
+        _check_at_least(self, 2, "n_folds")
+        if any(not 0 <= f < self.n_folds for f in self.folds) or len(set(self.folds)) != len(
+            self.folds
+        ):
+            raise ValueError(f"folds must be different numbers from 0 to {self.n_folds - 1}")
+        if self.window_sec <= 0 or self.stride_sec <= 0:
+            raise ValueError("window_sec and stride_sec must be positive")
+        _check_at_least(
+            self,
+            0,
+            "feature_weight",
+            "traj_weight",
+            "temporal_weight",
+            "teacher_eeg_aux_weight",
+            "task_corr_weight",
+            "new_task_corr_weight",
+        )
+
+    @property
+    def fold_ids(self) -> list[int]:
+        """The folds to run: `folds`, or all of them if it is empty."""
+        return self.folds or list(range(self.n_folds))
+
+
+def add_config_arguments(parser: argparse.ArgumentParser, skip=("subject",), config_cls=Config):
+    """Add a command-line option for each field of a settings class.
 
     Field names become options with dashes, so ``pretrain_epochs`` becomes
     ``--pretrain-epochs``. Boolean fields get a pair of options, such as
@@ -283,9 +450,11 @@ def add_config_arguments(parser: argparse.ArgumentParser, skip=("subject",)):
         Parser to add the options to.
     skip : tuple of str
         Fields to leave out.
+    config_cls : type
+        `Config` or `E2TConfig`.
     """
-    defaults = Config()
-    for f in fields(Config):
+    defaults = config_cls()
+    for f in fields(config_cls):
         if f.name in skip:
             continue
         flag = "--" + f.name.replace("_", "-")
@@ -300,8 +469,8 @@ def add_config_arguments(parser: argparse.ArgumentParser, skip=("subject",)):
             parser.add_argument(flag, type=f.type, choices=choices, help=help_text)
 
 
-def config_from_args(args: argparse.Namespace, skip=("subject",), **overrides) -> Config:
-    """Build a `Config` from parsed command-line arguments.
+def config_from_args(args: argparse.Namespace, skip=("subject",), config_cls=Config, **overrides):
+    """Build a settings object from parsed command-line arguments.
 
     Options that were not given keep their default values.
 
@@ -312,12 +481,14 @@ def config_from_args(args: argparse.Namespace, skip=("subject",), **overrides) -
     skip : tuple of str
         Fields not to read from `args`. ``subject`` is skipped by default because the
         command line accepts several subjects; pass one in `overrides` instead.
+    config_cls : type
+        `Config` or `E2TConfig`.
     **overrides
         Field values that take precedence over `args`.
 
     Returns
     -------
-    Config
+    Config or E2TConfig
 
     Raises
     ------
@@ -328,7 +499,7 @@ def config_from_args(args: argparse.Namespace, skip=("subject",), **overrides) -
     """
     values = {
         f.name: getattr(args, f.name)
-        for f in fields(Config)
+        for f in fields(config_cls)
         if f.name not in skip and getattr(args, f.name, None) is not None
     }
-    return Config(**{**values, **overrides})
+    return config_cls(**{**values, **overrides})

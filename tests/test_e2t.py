@@ -1,0 +1,206 @@
+"""Tests of the E2T experiment: settings, splits, windows, models, losses and the CLI."""
+
+import argparse
+
+import numpy as np
+import pytest
+import torch
+
+import harness
+from mtp.config import E2TConfig, add_config_arguments, config_from_args
+from mtp.modeling.e2t.data import (
+    ConditionData,
+    TrialWindowDataset,
+    cv_split,
+    make_window_slices,
+    reconstruct,
+)
+from mtp.modeling.e2t.losses import kd_student_loss, temporal_ccc
+from mtp.modeling.e2t.models import E2TStudent, E2TTeacher
+from mtp.modeling.train_e2t import main
+
+
+def parse(*argv):
+    parser = argparse.ArgumentParser()
+    add_config_arguments(parser, config_cls=E2TConfig)
+    return config_from_args(parser.parse_args(list(argv)), config_cls=E2TConfig)
+
+
+def test_defaults_and_cli_flags():
+    assert E2TConfig().fold_ids == [0, 1, 2, 3, 4]
+    cfg = parse("--no-b1", "--folds", "2", "0", "--me-epochs", "3", "--no-checkpoints")
+    assert (cfg.b1, cfg.b2, cfg.checkpoints) == (False, True, False)
+    assert cfg.fold_ids == [2, 0]
+    assert cfg.me_epochs == 3
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"heads": 3},
+        {"folds": [5]},
+        {"folds": [1, 1]},
+        {"n_folds": 1},
+        {"target_stream": "wrist"},
+        {"traj_weight": -1.0},
+        {"device": "gpu"},
+    ],
+)
+def test_invalid_settings_are_rejected(kwargs):
+    with pytest.raises(ValueError):
+        E2TConfig(**kwargs)
+
+
+def test_cli_rejects_invalid_values_before_loading_data(capsys):
+    with pytest.raises(SystemExit) as exit_info:
+        main(["--heads", "3"])
+    assert exit_info.value.code == 2
+    assert "divisible" in capsys.readouterr().err
+
+
+def test_cv_split_tests_every_trial_once():
+    ids = np.repeat(np.arange(4), [12, 12, 11, 13])
+    tested = []
+    for fold in range(5):
+        train, val, test = cv_split(ids, fold)
+        assert (
+            not set(train) & set(val) and not set(train) & set(test) and not set(val) & set(test)
+        )
+        assert len(train) + len(val) + len(test) == len(ids)
+        # Stratified: each target has about a fifth of its trials in the test set.
+        assert np.all(np.abs(np.bincount(ids[test], minlength=4) - np.bincount(ids) / 5) < 1)
+        tested.extend(test)
+    assert sorted(tested) == list(range(len(ids)))
+
+
+def test_cv_split_needs_enough_trials_per_target():
+    with pytest.raises(ValueError, match="class counts"):
+        cv_split(np.array([0] * 10 + [1] * 3), fold=0)
+
+
+def test_default_windows_cover_the_trial():
+    slices = make_window_slices(E2TConfig(), eeg_len=2560, target_len=150)
+    assert slices[0] == (0, 1536, 0, 90)
+    assert slices[-1] == (1024, 2560, 60, 150)
+    assert len(slices) == 5
+    assert make_window_slices(E2TConfig(whole_epochs=True), 2560, 150) == [(0, 2560, 0, 150)]
+
+
+def test_windows_are_put_back_together():
+    rng = np.random.default_rng(0)
+    y = rng.normal(size=(3, 150, 2)).astype(np.float32)
+    data = ConditionData(
+        X=np.zeros((3, 4, 2560), np.float32),
+        y=y,
+        imu=None,
+        ids=np.zeros(3, np.int64),
+        names=["a", "b"],
+        y_scaled=y,
+    )
+    slices = make_window_slices(E2TConfig(), 2560, 150)
+    dataset = TrialWindowDataset(data, [2, 0], slices)
+    windows = np.stack([dataset[k][1].numpy() for k in range(len(dataset))])
+    assert windows.shape == (2 * 5, 90, 2)
+    np.testing.assert_allclose(reconstruct(windows, 2, slices, 150), y[[2, 0]], rtol=1e-6)
+    with pytest.raises(ValueError, match="IMU"):
+        TrialWindowDataset(data, [0], slices, with_imu=True)
+
+
+def test_model_shapes_and_teacher_eeg_features():
+    torch.manual_seed(0)
+    student = E2TStudent(n_channels=4, out_dim=9, target_len=90).eval()
+    teacher = E2TTeacher(n_channels=4, out_dim=9, target_len=90).eval()
+    eeg, imu = torch.randn(2, 4, 1536), torch.randn(2, 90, 6)
+    assert student(eeg).shape == (2, 90, 9)
+    pred, features, aux = teacher(eeg, imu, return_features=True, compute_aux=True)
+    assert pred.shape == aux.shape == (2, 90, 9)
+    # The teacher's "shared" features come from the EEG alone.
+    _, other, _ = teacher(eeg, torch.zeros_like(imu), return_features=True)
+    torch.testing.assert_close(features["shared"], other["shared"])
+    assert not torch.allclose(features["contextual"], other["contextual"])
+
+
+def test_temporal_ccc_penalizes_scale():
+    x = torch.randn(2, 50, 3)
+    assert temporal_ccc(x, x).item() == pytest.approx(1.0)
+    assert temporal_ccc(2 * x, x).item() < 0.9
+
+
+@pytest.mark.parametrize("mode", ["feature", "new"])
+def test_kd_loss_trains_only_the_student(mode):
+    torch.manual_seed(0)
+    student = E2TStudent(n_channels=4, out_dim=3, target_len=90)
+    teacher = E2TTeacher(n_channels=4, out_dim=3, target_len=90).eval()
+    loss, parts = kd_student_loss(
+        student,
+        teacher,
+        torch.randn(2, 4, 1536),
+        torch.randn(2, 90, 6),
+        torch.randn(2, 90, 3),
+        mode,
+        E2TConfig(),
+    )
+    loss.backward()
+    assert list(parts) == ["supervised", "feature_kd", "trajectory_kd", "temporal_kd", "total"]
+    assert all(p.grad is None for p in teacher.parameters())
+    assert student.regressor[0].weight.grad is not None
+
+
+def run_e2t(data_dir, *extra):
+    args = [
+        "--data-dir",
+        str(data_dir),
+        "--results-dir",
+        str(data_dir / "out"),
+        "--folds",
+        "0",
+        "--me-epochs",
+        "1",
+        "--mi-epochs",
+        "1",
+        "--no-checkpoints",
+        "--device",
+        "cpu",
+        *extra,
+    ]
+    return harness.run_cli(args, check=False, module="mtp.modeling.train_e2t")
+
+
+@pytest.mark.slow
+def test_e2t_subfolder_layout_whole_epochs_and_skip_existing(tmp_path):
+    harness.write_mock_data(tmp_path, subject="s001", layout="subfolders")
+    proc = run_e2t(tmp_path, "--whole-epochs", "--no-b2", "--no-feature-kd", "--plot-trials", "1")
+    assert proc.returncode == 0, proc.stderr[-2000:]
+    subject_dir = tmp_path / "out" / "fold_0" / "s001"
+    assert (subject_dir / "SUCCESS.json").exists()
+    assert (subject_dir / "plots" / "B1_MI_only_MI_trial_0.png").exists()
+    assert "ME_KD_new" in (subject_dir / "summary.csv").read_text()
+    assert (tmp_path / "out" / "summary_mean_std_by_subject.csv").exists()
+
+    proc = run_e2t(tmp_path, "--whole-epochs", "--skip-existing")
+    assert proc.returncode == 0
+    assert "Skipped existing" in proc.stderr
+
+
+@pytest.mark.slow
+def test_e2t_failed_subject_does_not_stop_the_others(tmp_path):
+    harness.write_mock_data(tmp_path, subject="s001")
+    harness.write_mock_data(tmp_path, subject="s002")
+    (tmp_path / "labels_clean_s001_MI.npy").unlink()
+
+    proc = run_e2t(
+        tmp_path,
+        "--subject",
+        "s001",
+        "s002",
+        "--whole-epochs",
+        "--no-b1",
+        "--no-b2",
+        "--no-feature-kd",
+        "--no-new-kd",
+    )
+
+    assert proc.returncode == 1
+    failures = (tmp_path / "out" / "failures.csv").read_text()
+    assert "s001" in failures and "FileNotFoundError" in failures
+    assert (tmp_path / "out" / "fold_0" / "s002" / "SUCCESS.json").exists()

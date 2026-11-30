@@ -52,6 +52,22 @@ Every subject is trained and tested separately. Each subject's trials are split 
 
 The models are scored on the test trials with the Pearson correlation (r), the RMSE and the MAE between predicted and real velocity, for each joint and axis. The main score of each baseline is on the MI test trials.
 
+### The E2T distillation experiment
+
+A second, separate experiment (`python -m mtp.modeling.train_e2t`) asks the same question with a different model and with knowledge distillation. Its model is E2T (EEG-to-Trajectory Transformer): learnable band-pass filters on each EEG channel, a convolution across channels and a Transformer over time. It sees 3-second windows of EEG every 0.5 s and predicts the velocities of each window; the windows of a trial are averaged back into the whole 5-second trial for scoring.
+
+For every subject it trains:
+
+| Model | What it is |
+|---|---|
+| `B1_MI_only` | E2T trained on MI only |
+| `ME_EEG_only_control` → `B2_ME_EEG_to_MI` | E2T trained on ME, then fine-tuned on MI |
+| `ME_EEG_IMU_teacher` | A teacher that sees EEG and IMU, trained on ME |
+| `ME_KD_feature` → `Feature_KD_to_MI` | An EEG-only student that learns from the labels and from the teacher's predictions and fused features, then fine-tuned on MI |
+| `ME_KD_new` → `New_KD_to_MI` | Like the one above, but it copies the teacher's EEG-only features and also matches the shape of its curves over time (CCC) |
+
+Only the teacher ever sees the IMU, and only on ME trials. All students start from the same weights. Instead of one split, the experiment uses 5-fold cross-validation: each trial is tested in exactly one fold, and the results are given as mean and standard deviation over the folds. It is a port of the lab script `run_e2t_kd_all_subjects_kfold.py` and gives the same numbers.
+
 ## Running it
 
 ### Setup
@@ -92,13 +108,28 @@ Each subject gets `reports/baseline_results/baseline_results_<subject>_multihead
 - `stages`: the training and validation loss of every epoch
 - `config`: every setting used for the run
 
+### The E2T experiment
+
+```bash
+python -m mtp.modeling.train_e2t --subject s013 --folds 0     # one subject, one fold
+python -m mtp.modeling.train_e2t --skip-existing              # all subjects and folds; resumes
+```
+
+With the default settings (up to 200 epochs per stage), one subject and fold takes about an hour on a laptop GPU, so the full run of 18 subjects and 5 folds takes days. `--skip-existing` skips the subject-fold pairs that already finished, so an interrupted run can be started again. `--help` lists every setting.
+
+Results go to `reports/e2t_kd/` (change it with `--results-dir`):
+
+- `fold_<k>/<subject>/`: `summary.csv` (r, RMSE, MAE and NRMSE of each model), `axis_metrics.csv` (the same per joint and axis), `training_history.csv` (losses of every epoch), `run.log`, `run_config.json`, `split_indices.npz`, and the folders `predictions/` and `checkpoints/`
+- `fold_<k>/*_all_subjects.csv`: the tables of all finished subjects in that fold
+- `*_all_folds.csv` and `*_mean_std_by_subject.csv`: all folds, and the mean and SD over folds per subject and model
+
 ### Tests
 
 ```bash
 python -m pytest
 ```
 
-The tests check data loading, the metrics and the models, and run every baseline on small random data to make sure the results stay the same. They take about three minutes on a CPU.
+The tests check data loading, the metrics and the models, and run every baseline and the E2T experiment on small random data to make sure the results stay the same. They take about five minutes on a CPU.
 
 ## Contributing
 
@@ -134,13 +165,15 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the code style and how to work with t
 │   └── requirements.txt
 │
 ├── tests
-│   ├── golden             <- Expected results for the golden test
+│   ├── golden             <- Expected results for the golden test of the baselines
+│   ├── golden_e2t         <- Expected results for the golden test of the E2T experiment
 │   ├── harness.py         <- Mock data, running the command line, comparing results
 │   ├── make_golden.py     <- Regenerates tests/golden/
+│   ├── make_golden_e2t.py <- Regenerates tests/golden_e2t/
 │   └── test_*.py
 │
 └── mtp                    <- The Python package
-    ├── config.py          <- Recording constants and Config, the settings of a run
+    ├── config.py          <- Recording constants, Config and E2TConfig (the settings of a run)
     ├── dataset.py         <- Loads the step 3 output, builds targets, splits, scales
     ├── features.py        <- EEG filter bank, cropping and normalization
     └── modeling
@@ -154,5 +187,12 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the code style and how to work with t
         ├── fusion.py      <- Blocks that fuse EEG and IMU features
         ├── metrics.py     <- Losses and scores
         ├── linear.py      <- Baseline 0
-        └── results.py     <- Result tables and the Excel export
+        ├── results.py     <- Result tables and the Excel export
+        ├── train_e2t.py   <- Command-line entry point of the E2T experiment
+        └── e2t
+            ├── models.py   <- E2T, its EEG-only student and its EEG+IMU teacher
+            ├── losses.py   <- Regression loss and the two distillation losses
+            ├── data.py     <- Model input, cross-validation splits, sliding windows
+            ├── training.py <- Training loop, prediction and scoring
+            └── results.py  <- Checkpoints, predictions, plots and CSV tables
 ```
