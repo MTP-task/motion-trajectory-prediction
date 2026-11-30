@@ -224,3 +224,6 @@ __marimo__/
 .DS_Store
 *.swp
 *.swo
+
+# Private notes and files for Claude (papers, chat exports, slides); never committed
+/context/
