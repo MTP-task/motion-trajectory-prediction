@@ -1,25 +1,25 @@
-# On a GPU machine, install the CUDA build of torch first
-# (https://pytorch.org/get-started/locally/); plain `pip install torch` gives the CPU build.
+# Versions from the torchEEG Conda environment (Python 3.14, CUDA 12.8).
+--extra-index-url https://download.pytorch.org/whl/cu128
 
-# Pinned: these change numerical results, and tests/golden/ was produced with them.
+# Data processing and modeling
 mne==1.12.1
-numpy==2.3.1
+numpy==2.4.4
 openpyxl==3.1.5
-pandas==2.3.0
-scikit-learn==1.7.0
-scipy==1.16.0
-torch==2.11.0
+pandas==3.0.3
+scikit-learn==1.9.0
+scipy==1.18.0
+torch==2.11.0+cu128
 
 # Notebooks and tools
-ipython
-jupyterlab
-matplotlib
-mne-icalabel
-notebook
-pip
-pytest
-python-dotenv
-ruff
-seaborn
-wandb
+ipython==9.15.0
+jupyterlab==4.6.6
+matplotlib==3.11.0
+mne-icalabel==0.9.0
+notebook==7.6.5
+pip==26.1.2
+pytest==9.2.0
+python-dotenv==1.2.4
+ruff==0.17.6
+seaborn==0.13.2
+wandb==0.31.2
 -e .

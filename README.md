@@ -72,13 +72,14 @@ Only the teacher ever sees the IMU, and only on ME trials. All students start fr
 
 ### Setup
 
-You need Python 3.12. If the machine has an NVIDIA GPU, install the CUDA build of PyTorch first ([pytorch.org](https://pytorch.org/get-started/locally/)); otherwise pip installs the CPU-only build. Then:
+The requirements match the `torchEEG` Conda environment with Python 3.14 and the CUDA 12.8 build of PyTorch. If you already have that environment, activate it and install the requirements.
 
 ```bash
-conda create -n motion-trajectory-prediction python=3.12 -y
-conda activate motion-trajectory-prediction
-pip install -r requirements.txt
+conda activate torchEEG
+python -m pip install -r requirements.txt
 ```
+
+To create the environment first, run `conda create -n torchEEG python=3.14 -y`.
 
 ### Data
 

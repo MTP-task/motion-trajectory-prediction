@@ -3,7 +3,7 @@
 #################################################################################
 
 PROJECT_NAME = motion-trajectory-prediction
-PYTHON_VERSION = 3.12
+PYTHON_VERSION = 3.14
 PYTHON_INTERPRETER = python
 
 #################################################################################
@@ -14,7 +14,6 @@ PYTHON_INTERPRETER = python
 ## Install Python dependencies
 .PHONY: requirements
 requirements:
-	$(PYTHON_INTERPRETER) -m pip install -U pip
 	$(PYTHON_INTERPRETER) -m pip install -r requirements.txt
 	
 
