@@ -1,6 +1,7 @@
 """Tests of the E2T experiment: settings, splits, windows, models, losses and the CLI."""
 
 import argparse
+import json
 
 import numpy as np
 import pytest
@@ -11,12 +12,14 @@ from mtp.config import E2TConfig, add_config_arguments, config_from_args
 from mtp.modeling.e2t.data import (
     ConditionData,
     TrialWindowDataset,
+    build_e2t_targets,
     cv_split,
     make_window_slices,
     reconstruct,
 )
 from mtp.modeling.e2t.losses import kd_student_loss, temporal_ccc
 from mtp.modeling.e2t.models import E2TStudent, E2TTeacher
+from mtp.modeling.e2t.results import check_output_axes
 from mtp.modeling.train_e2t import main
 
 
@@ -35,13 +38,42 @@ def test_defaults_and_cli_flags():
 
 
 @pytest.mark.parametrize(
+    ("preset", "joints"),
+    [
+        ("elbow", ["elbow"]),
+        ("elbow_wrist", ["elbow", "wrist"]),
+        ("shoulder_elbow", ["shoulder", "elbow"]),
+        ("shoulder_wrist", ["shoulder", "wrist"]),
+    ],
+)
+def test_target_presets(preset, joints):
+    assert parse("--target-stream", preset).output_axes == [
+        f"{joint}_V{axis}" for joint in joints for axis in "xyz"
+    ]
+
+
+def test_e2t_targets_keep_requested_column_order():
+    cfg = parse("--target-stream", "elbow_wrist", "--target-axes", "wrist_Vz", "elbow_Vx")
+    values = np.arange(6).reshape(2, 1, 3)
+    traj = {"shoulder": values, "elbow": values + 10, "wirst": values + 20}
+    y, ids, names = build_e2t_targets(cfg, traj, np.array([104, 101]))
+
+    assert names == ["wrist_Vz", "elbow_Vx"]
+    assert y.dtype == np.float32
+    np.testing.assert_array_equal(y[:, 0], [[22, 10], [25, 13]])
+    np.testing.assert_array_equal(ids, [3, 0])
+
+
+@pytest.mark.parametrize(
     "kwargs",
     [
         {"heads": 3},
         {"folds": [5]},
         {"folds": [1, 1]},
         {"n_folds": 1},
-        {"target_stream": "wrist"},
+        {"target_stream": "ankle"},
+        {"target_stream": "elbow", "target_axes": ["wrist_Vz"]},
+        {"target_axes": ["elbow_Vx", "elbow_Vx"]},
         {"traj_weight": -1.0},
         {"device": "gpu"},
     ],
@@ -56,6 +88,28 @@ def test_cli_rejects_invalid_values_before_loading_data(capsys):
         main(["--heads", "3"])
     assert exit_info.value.code == 2
     assert "divisible" in capsys.readouterr().err
+
+
+def test_legacy_results_axis_order_is_checked_before_resuming(tmp_path, capsys):
+    subject_dir = tmp_path / "fold_0" / "s001"
+    subject_dir.mkdir(parents=True)
+    (subject_dir / "SUCCESS.json").write_text("{}", encoding="utf-8")
+    (subject_dir / "axis_metrics.csv").write_text("axis\nwrist_Vz\nelbow_Vx\n", encoding="utf-8")
+
+    check_output_axes(tmp_path, ["wrist_Vz", "elbow_Vx"])
+    with pytest.raises(SystemExit) as exit_info:
+        main(
+            [
+                "--results-dir",
+                str(tmp_path),
+                "--target-axes",
+                "elbow_Vx",
+                "wrist_Vz",
+                "--skip-existing",
+            ]
+        )
+    assert exit_info.value.code == 2
+    assert "Use a separate --results-dir" in capsys.readouterr().err
 
 
 def test_cv_split_tests_every_trial_once():
@@ -302,13 +356,24 @@ def test_controls_rerun_the_saved_models(tmp_path):
 
     harness.write_mock_data(tmp_path, subject="s001")
     out = tmp_path / "out"
+    axes = ["wrist_Vz", "elbow_Vx"]
     args = ["--data-dir", str(tmp_path), "--results-dir", str(out), "--folds", "0"]
     args += ["--me-epochs", "1", "--mi-epochs", "1", "--device", "cpu"]
+    args += ["--target-stream", "elbow_wrist", "--target-axes", *axes, "--plot-trials", "1"]
     harness.run_cli(args, module="mtp.modeling.train_e2t")
     subject_dir = out / "fold_0" / "s001"
     summary = pd.read_csv(subject_dir / "summary.csv").set_index("model")
+    metrics = pd.read_csv(out / "axis_metrics_all_folds.csv")
+    assert all(group["axis"].tolist() == axes for _, group in metrics.groupby("model"))
+    for name in ("run_config.json", "SUCCESS.json"):
+        assert json.loads((subject_dir / name).read_text(encoding="utf-8"))["output_axes"] == axes
+    predictions = subject_dir / "predictions" / "B1_MI_only_MI_test.npz"
+    with np.load(predictions) as saved:
+        assert saved["axes"].tolist() == axes
+        assert saved["actual"].shape == saved["predicted"].shape == (10, 150, 2)
+    assert (subject_dir / "plots" / "B1_MI_only_MI_trial_0.png").exists()
     # Without saved predictions, the model's own EEG is scored by running it again.
-    (subject_dir / "predictions" / "B1_MI_only_MI_test.npz").unlink()
+    predictions.unlink()
 
     # The re-run models must reproduce their saved predictions, or this raises.
     controls.main(["--results-dir", str(out), "--device", "cpu", "--repeats", "2"])

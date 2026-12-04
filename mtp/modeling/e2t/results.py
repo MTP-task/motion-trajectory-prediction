@@ -170,13 +170,16 @@ class SubjectResults:
         pd.DataFrame(self.summary).to_csv(self.outdir / "summary.csv", index=False)
         pd.DataFrame(self.axes).to_csv(self.outdir / "axis_metrics.csv", index=False)
         pd.DataFrame(self.history).to_csv(self.outdir / "training_history.csv", index=False)
-        run_config = {**config_dict(self.cfg), "fold": self.fold}
+        output_axes = self.cfg.output_axes
+        run_config = {**config_dict(self.cfg), "fold": self.fold, "output_axes": output_axes}
         (self.outdir / "run_config.json").write_text(
             json.dumps(run_config, indent=2), encoding="utf-8"
         )
         success = {
             "subject": self.subject,
             "fold": self.fold,
+            "target_stream": self.cfg.target_stream,
+            "output_axes": output_axes,
             "duration_seconds": duration_seconds,
             "models": [row["model"] for row in self.summary],
         }
@@ -186,6 +189,27 @@ class SubjectResults:
 def config_dict(cfg):
     """Return the settings as a JSON-friendly dict, with folders as text."""
     return {k: str(v) if isinstance(v, Path) else v for k, v in asdict(cfg).items()}
+
+
+def check_output_axes(root, output_axes):
+    """Require finished runs in the results directory to have the same ordered axes."""
+    for marker in sorted(Path(root).glob("fold_*/*/SUCCESS.json")):
+        saved = json.loads(marker.read_text(encoding="utf-8")).get("output_axes")
+        if saved is None:
+            # Runs made before axis selection recorded the order in the metrics table.
+            metrics = marker.with_name("axis_metrics.csv")
+            if metrics.is_file():
+                saved = pd.read_csv(metrics, usecols=["axis"])["axis"].drop_duplicates().tolist()
+        if not saved:
+            raise ValueError(
+                f"Cannot verify the output axes used in {marker.parent}. "
+                "Use a separate --results-dir."
+            )
+        if saved != output_axes:
+            raise ValueError(
+                f"Existing results in {marker.parent} used output axes {saved}, "
+                f"but this run requests {output_axes}. Use a separate --results-dir."
+            )
 
 
 def _finished_tables(subject_dirs, name):

@@ -62,9 +62,10 @@ import pandas as pd
 import torch
 
 from mtp.config import N_TARGETS, E2TConfig
-from mtp.dataset import build_target_sequence, find_data_file, load_labels_clean
+from mtp.dataset import find_data_file, load_labels_clean
 from mtp.modeling.e2t.data import (
     ConditionData,
+    build_e2t_targets,
     load_condition,
     make_loader,
     reconstruct,
@@ -104,13 +105,14 @@ def load_run_config(subject_dir, data_dir=None):
     return cfg, int(saved["fold"])
 
 
-def load_targets(data_dir, subject, condition, target_stream):
+def load_targets(data_dir, subject, condition, target_stream, target_axes=()):
     """Return the velocities, class indices and output names of one condition, without the EEG."""
     traj_path = find_data_file(data_dir, "trajectory", subject, condition)
     # The trajectory file holds a Python dict, which np.save stores with pickle.
     traj = np.load(traj_path, allow_pickle=True).item()
     labels = load_labels_clean(find_data_file(data_dir, "labels", subject, condition), condition)
-    return build_target_sequence(traj, target_stream, labels)
+    cfg = E2TConfig(target_stream=target_stream, target_axes=list(target_axes))
+    return build_e2t_targets(cfg, traj, labels)
 
 
 def class_templates(y, ids, idx):
@@ -211,6 +213,8 @@ def load_model(path, cfg, n_channels, device):
 
     # Our own checkpoints: besides the weights they hold NumPy arrays (the scaling).
     ckpt = torch.load(path, map_location="cpu", weights_only=False)
+    if list(ckpt["output_axes"]) != cfg.output_axes:
+        raise ValueError(f"{path} holds different output axes than the run configuration")
     model = make_model(cfg, n_channels, len(ckpt["output_axes"]), ckpt["target_len"])
     model.load_state_dict(ckpt["model_state_dict"])
     return model.to(device).eval(), ckpt
@@ -274,7 +278,10 @@ def subject_fold_controls(subject_dir, data_dir=None, device="cpu", repeats=3, s
     cfg, fold = load_run_config(subject_dir, data_dir)
     subject = subject_dir.name
     split = np.load(subject_dir / "split_indices.npz")
-    targets = {c: load_targets(cfg.data_dir, subject, c, cfg.target_stream) for c in ("ME", "MI")}
+    targets = {
+        c: load_targets(cfg.data_dir, subject, c, cfg.target_stream, cfg.target_axes)
+        for c in ("ME", "MI")
+    }
 
     # The same target scaling as the experiment, for NRMSE and the class accuracy.
     y_train = targets["MI"][0][split["mi_train"]]
@@ -315,6 +322,8 @@ def subject_fold_controls(subject_dir, data_dir=None, device="cpu", repeats=3, s
             saved = np.load(path)
             if not np.array_equal(saved["trial_indices"], test):
                 raise ValueError(f"{path} holds other trials than the split's test trials")
+            if saved["axes"].tolist() != names:
+                raise ValueError(f"{path} holds different output axes than the run configuration")
             add(task, model, "own", saved["predicted"])
 
     checkpoints = [m for m in MI_MODELS if (subject_dir / "checkpoints" / f"{m}.pt").exists()]
