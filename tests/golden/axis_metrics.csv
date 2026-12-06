@@ -3,215 +3,215 @@ mock,Baseline 0: Time-lagged MLR,MI_test,linear,shoulder_Vx,-0.00148829983265753
 mock,Baseline 0: Time-lagged MLR,MI_test,linear,shoulder_Vy,0.007093315433312038,1.018155932426453,0.8018442392349243
 mock,Baseline 0: Time-lagged MLR,MI_test,linear,shoulder_Vz,0.01938576132901547,1.010053157806396,0.8044726848602295
 mock,Baseline 0: Time-lagged MLR,MI_test,linear,elbow_Vx,0.000401237723202978,0.9911708235740662,0.7923749685287476
-mock,Baseline 0: Time-lagged MLR,MI_test,linear,elbow_Vy,0.08549323469773343,1.003699421882629,0.7918105721473694
-mock,Baseline 0: Time-lagged MLR,MI_test,linear,elbow_Vz,0.006278750075450495,1.035490036010742,0.8150501251220703
+mock,Baseline 0: Time-lagged MLR,MI_test,linear,elbow_Vy,0.08549323461468153,1.003699421882629,0.7918105721473694
+mock,Baseline 0: Time-lagged MLR,MI_test,linear,elbow_Vz,0.006278750058380187,1.035490036010742,0.8150501251220703
 mock,Baseline 0: Time-lagged MLR,MI_test,linear,wrist_Vx,0.03161896718237911,1.024260997772217,0.8191590905189514
 mock,Baseline 0: Time-lagged MLR,MI_test,linear,wrist_Vy,0.01372820775217347,1.013469696044922,0.8093403577804565
-mock,Baseline 0: Time-lagged MLR,MI_test,linear,wrist_Vz,0.01202439277390513,1.017669200897217,0.8163584470748901
-mock,Baseline 0: Time-lagged MLR,ME_test,linear,shoulder_Vx,-0.04479787505646828,1.033917188644409,0.8258246183395386
-mock,Baseline 0: Time-lagged MLR,ME_test,linear,shoulder_Vy,0.03439301927987781,0.9923858046531677,0.799574613571167
-mock,Baseline 0: Time-lagged MLR,ME_test,linear,shoulder_Vz,-0.006325815470464971,1.00925886631012,0.8043454885482788
-mock,Baseline 0: Time-lagged MLR,ME_test,linear,elbow_Vx,-0.008684892772455243,1.03832745552063,0.8356719017028809
-mock,Baseline 0: Time-lagged MLR,ME_test,linear,elbow_Vy,0.01995522235703646,1.031953096389771,0.8303325176239014
-mock,Baseline 0: Time-lagged MLR,ME_test,linear,elbow_Vz,-0.02161793111025709,0.9882290363311768,0.7769874334335327
-mock,Baseline 0: Time-lagged MLR,ME_test,linear,wrist_Vx,-0.02855497229061126,1.027124047279358,0.8096727728843689
-mock,Baseline 0: Time-lagged MLR,ME_test,linear,wrist_Vy,-0.04092759773031721,1.011312365531921,0.8076008558273315
-mock,Baseline 0: Time-lagged MLR,ME_test,linear,wrist_Vz,-0.004327867601360474,1.020313739776611,0.8095852136611938
-mock,Baseline 1: MI-only EEG,MI_test,EEG_only,shoulder_Vx,-0.01693741292466766,0.9966158866882324,0.7975782155990601
-mock,Baseline 1: MI-only EEG,MI_test,EEG_only,shoulder_Vy,0.03632051563489553,1.01457417011261,0.7969508767127991
-mock,Baseline 1: MI-only EEG,MI_test,EEG_only,shoulder_Vz,-0.000973156836403489,0.9982986450195312,0.7939253449440002
-mock,Baseline 1: MI-only EEG,MI_test,EEG_only,elbow_Vx,0.02865993263577095,0.9761504530906677,0.783604085445404
-mock,Baseline 1: MI-only EEG,MI_test,EEG_only,elbow_Vy,-0.009249935562283962,1.006982803344727,0.7971414923667908
-mock,Baseline 1: MI-only EEG,MI_test,EEG_only,elbow_Vz,-0.01107367150287495,1.025020122528076,0.8101500868797302
-mock,Baseline 1: MI-only EEG,MI_test,EEG_only,wrist_Vx,0.03818458913596281,1.021941304206848,0.8155316114425659
-mock,Baseline 1: MI-only EEG,MI_test,EEG_only,wrist_Vy,-0.01540556681837984,1.005898475646973,0.8021846413612366
-mock,Baseline 1: MI-only EEG,MI_test,EEG_only,wrist_Vz,-0.00396951119726762,1.017691850662231,0.8154510259628296
-mock,Baseline 1: MI-only EEG,ME_test_final_model,EEG_only,shoulder_Vx,-0.03975577055027794,1.011187195777893,0.8062156438827515
-mock,Baseline 1: MI-only EEG,ME_test_final_model,EEG_only,shoulder_Vy,-0.02246965236023966,0.9913702011108398,0.7955768704414368
-mock,Baseline 1: MI-only EEG,ME_test_final_model,EEG_only,shoulder_Vz,0.05316545667757966,0.9908615350723267,0.786238968372345
-mock,Baseline 1: MI-only EEG,ME_test_final_model,EEG_only,elbow_Vx,-0.03748224277595841,1.032967090606689,0.8281849026679993
-mock,Baseline 1: MI-only EEG,ME_test_final_model,EEG_only,elbow_Vy,0.0131320041828424,1.020660519599915,0.8191021084785461
-mock,Baseline 1: MI-only EEG,ME_test_final_model,EEG_only,elbow_Vz,-0.01324607998683823,0.9677435159683228,0.757899820804596
-mock,Baseline 1: MI-only EEG,ME_test_final_model,EEG_only,wrist_Vx,0.0138326237499424,1.016561508178711,0.7991154789924622
-mock,Baseline 1: MI-only EEG,ME_test_final_model,EEG_only,wrist_Vy,0.01509526412056115,0.9912562370300293,0.7900416851043701
-mock,Baseline 1: MI-only EEG,ME_test_final_model,EEG_only,wrist_Vz,0.04288046505973592,1.015747785568237,0.8005871176719666
-mock,Baseline 2: ME EEG pretrain + MI fine-tune,ME_test_after_pretrain,EEG_only,shoulder_Vx,0.01793372696508721,1.009371042251587,0.8054283261299133
-mock,Baseline 2: ME EEG pretrain + MI fine-tune,ME_test_after_pretrain,EEG_only,shoulder_Vy,-0.0224055257448291,0.9867936372756958,0.7906104326248169
-mock,Baseline 2: ME EEG pretrain + MI fine-tune,ME_test_after_pretrain,EEG_only,shoulder_Vz,0.05481078439490606,0.9907576441764832,0.7861290574073792
-mock,Baseline 2: ME EEG pretrain + MI fine-tune,ME_test_after_pretrain,EEG_only,elbow_Vx,-0.03754780356008418,1.036844730377197,0.8335177898406982
-mock,Baseline 2: ME EEG pretrain + MI fine-tune,ME_test_after_pretrain,EEG_only,elbow_Vy,0.03053814807027481,1.0186607837677,0.8203607797622681
-mock,Baseline 2: ME EEG pretrain + MI fine-tune,ME_test_after_pretrain,EEG_only,elbow_Vz,0.008090735418886693,0.9697479009628296,0.7598837018013
-mock,Baseline 2: ME EEG pretrain + MI fine-tune,ME_test_after_pretrain,EEG_only,wrist_Vx,-0.01020170061738137,1.01243531703949,0.7956093549728394
-mock,Baseline 2: ME EEG pretrain + MI fine-tune,ME_test_after_pretrain,EEG_only,wrist_Vy,0.03612841522364409,0.9895365238189697,0.7892738580703735
-mock,Baseline 2: ME EEG pretrain + MI fine-tune,ME_test_after_pretrain,EEG_only,wrist_Vz,0.008799077099858391,1.009067535400391,0.7959641218185425
-mock,Baseline 2: ME EEG pretrain + MI fine-tune,MI_test,EEG_only,shoulder_Vx,-0.004397544372608198,0.9993747472763062,0.797167181968689
-mock,Baseline 2: ME EEG pretrain + MI fine-tune,MI_test,EEG_only,shoulder_Vy,-0.006004078395624136,1.011712074279785,0.7985678315162659
-mock,Baseline 2: ME EEG pretrain + MI fine-tune,MI_test,EEG_only,shoulder_Vz,-0.00535273728789008,0.9999184608459473,0.7953993082046509
-mock,Baseline 2: ME EEG pretrain + MI fine-tune,MI_test,EEG_only,elbow_Vx,-0.02264814241702615,0.9810346961021423,0.7864266037940979
-mock,Baseline 2: ME EEG pretrain + MI fine-tune,MI_test,EEG_only,elbow_Vy,0.01818511555479763,1.004837870597839,0.7951615452766418
-mock,Baseline 2: ME EEG pretrain + MI fine-tune,MI_test,EEG_only,elbow_Vz,-0.01051424343518989,1.029486894607544,0.8132205605506897
-mock,Baseline 2: ME EEG pretrain + MI fine-tune,MI_test,EEG_only,wrist_Vx,0.01863162592700406,1.014968037605286,0.8131732940673828
-mock,Baseline 2: ME EEG pretrain + MI fine-tune,MI_test,EEG_only,wrist_Vy,0.01902791884575117,1.00317108631134,0.797075629234314
-mock,Baseline 2: ME EEG pretrain + MI fine-tune,MI_test,EEG_only,wrist_Vz,-0.03391013490485448,1.011568188667297,0.8124616146087646
-mock,Baseline 2: ME EEG pretrain + MI fine-tune,ME_test_after_MI_finetune,EEG_only,shoulder_Vx,0.007270943944140302,1.012030482292175,0.8073283433914185
-mock,Baseline 2: ME EEG pretrain + MI fine-tune,ME_test_after_MI_finetune,EEG_only,shoulder_Vy,-0.01754823069913804,0.9884482026100159,0.7916334867477417
-mock,Baseline 2: ME EEG pretrain + MI fine-tune,ME_test_after_MI_finetune,EEG_only,shoulder_Vz,0.03612155312385688,0.9928672909736633,0.7872487306594849
-mock,Baseline 2: ME EEG pretrain + MI fine-tune,ME_test_after_MI_finetune,EEG_only,elbow_Vx,-0.03755880163850272,1.035160541534424,0.8321936726570129
-mock,Baseline 2: ME EEG pretrain + MI fine-tune,ME_test_after_MI_finetune,EEG_only,elbow_Vy,0.004922936450429466,1.021584033966064,0.8243405818939209
-mock,Baseline 2: ME EEG pretrain + MI fine-tune,ME_test_after_MI_finetune,EEG_only,elbow_Vz,-0.005531727487531304,0.9725639820098877,0.7631404995918274
-mock,Baseline 2: ME EEG pretrain + MI fine-tune,ME_test_after_MI_finetune,EEG_only,wrist_Vx,-0.03134539695754038,1.014626860618591,0.7976346611976624
-mock,Baseline 2: ME EEG pretrain + MI fine-tune,ME_test_after_MI_finetune,EEG_only,wrist_Vy,0.01644794498169565,0.9912354350090027,0.7910679578781128
-mock,Baseline 2: ME EEG pretrain + MI fine-tune,ME_test_after_MI_finetune,EEG_only,wrist_Vz,-0.005660154647028526,1.009433507919312,0.7983478903770447
-mock,"Baseline 3: ME EEG+IMU pretrain, no distill/proto",ME_test_after_pretrain,EEG_IMU_fusion,shoulder_Vx,-0.009970753607335502,1.010792255401611,0.8052265644073486
-mock,"Baseline 3: ME EEG+IMU pretrain, no distill/proto",ME_test_after_pretrain,EEG_IMU_fusion,shoulder_Vy,-0.0290210183473266,0.9851186871528625,0.7896456122398376
-mock,"Baseline 3: ME EEG+IMU pretrain, no distill/proto",ME_test_after_pretrain,EEG_IMU_fusion,shoulder_Vz,-0.02250871775707727,0.9965871572494507,0.7894091606140137
-mock,"Baseline 3: ME EEG+IMU pretrain, no distill/proto",ME_test_after_pretrain,EEG_IMU_fusion,elbow_Vx,-0.008036761960695263,1.026541352272034,0.8221403956413269
-mock,"Baseline 3: ME EEG+IMU pretrain, no distill/proto",ME_test_after_pretrain,EEG_IMU_fusion,elbow_Vy,0.04520207784588742,1.017854571342468,0.8184760808944702
-mock,"Baseline 3: ME EEG+IMU pretrain, no distill/proto",ME_test_after_pretrain,EEG_IMU_fusion,elbow_Vz,-0.02057136857101779,0.9695495367050171,0.7576996088027954
-mock,"Baseline 3: ME EEG+IMU pretrain, no distill/proto",ME_test_after_pretrain,EEG_IMU_fusion,wrist_Vx,0.005999331942624303,1.010942220687866,0.7955858111381531
-mock,"Baseline 3: ME EEG+IMU pretrain, no distill/proto",ME_test_after_pretrain,EEG_IMU_fusion,wrist_Vy,0.03058002152724002,0.991665780544281,0.7899025678634644
-mock,"Baseline 3: ME EEG+IMU pretrain, no distill/proto",ME_test_after_pretrain,EEG_IMU_fusion,wrist_Vz,0.003794632600049937,1.009201884269714,0.7970735430717468
-mock,"Baseline 3: ME EEG+IMU pretrain, no distill/proto",MI_test,EEG_zeroIMU_fusion,shoulder_Vx,-0.008043132621963954,0.9963263869285583,0.7966896295547485
-mock,"Baseline 3: ME EEG+IMU pretrain, no distill/proto",MI_test,EEG_zeroIMU_fusion,shoulder_Vy,-0.07498652522074942,1.009160280227661,0.7980114817619324
-mock,"Baseline 3: ME EEG+IMU pretrain, no distill/proto",MI_test,EEG_zeroIMU_fusion,shoulder_Vz,-0.006268570374287928,0.9976420998573303,0.7933132648468018
-mock,"Baseline 3: ME EEG+IMU pretrain, no distill/proto",MI_test,EEG_zeroIMU_fusion,elbow_Vx,-0.007646392908567057,0.9760802388191223,0.7844130992889404
-mock,"Baseline 3: ME EEG+IMU pretrain, no distill/proto",MI_test,EEG_zeroIMU_fusion,elbow_Vy,0.006065557160276751,1.006422281265259,0.7957482933998108
-mock,"Baseline 3: ME EEG+IMU pretrain, no distill/proto",MI_test,EEG_zeroIMU_fusion,elbow_Vz,0.03302057554890118,1.024468541145325,0.8088078498840332
-mock,"Baseline 3: ME EEG+IMU pretrain, no distill/proto",MI_test,EEG_zeroIMU_fusion,wrist_Vx,-0.0003581601891060597,1.014256238937378,0.8127139806747437
-mock,"Baseline 3: ME EEG+IMU pretrain, no distill/proto",MI_test,EEG_zeroIMU_fusion,wrist_Vy,-0.02978452113009071,1.006011128425598,0.8036341071128845
-mock,"Baseline 3: ME EEG+IMU pretrain, no distill/proto",MI_test,EEG_zeroIMU_fusion,wrist_Vz,0.009006901582810471,1.011482715606689,0.8110259175300598
-mock,"Baseline 3: ME EEG+IMU pretrain, no distill/proto",ME_test_after_MI_finetune_zeroIMU,EEG_zeroIMU_fusion,shoulder_Vx,0.00933125751325467,1.009504914283752,0.8060141801834106
-mock,"Baseline 3: ME EEG+IMU pretrain, no distill/proto",ME_test_after_MI_finetune_zeroIMU,EEG_zeroIMU_fusion,shoulder_Vy,-0.03490150457251277,0.9843361377716064,0.7898100018501282
-mock,"Baseline 3: ME EEG+IMU pretrain, no distill/proto",ME_test_after_MI_finetune_zeroIMU,EEG_zeroIMU_fusion,shoulder_Vz,0.02474876956753403,0.992691159248352,0.7862505316734314
-mock,"Baseline 3: ME EEG+IMU pretrain, no distill/proto",ME_test_after_MI_finetune_zeroIMU,EEG_zeroIMU_fusion,elbow_Vx,0.04261767934230883,1.026200413703918,0.8225241303443909
-mock,"Baseline 3: ME EEG+IMU pretrain, no distill/proto",ME_test_after_MI_finetune_zeroIMU,EEG_zeroIMU_fusion,elbow_Vy,0.04651656331303933,1.019323706626892,0.8171459436416626
-mock,"Baseline 3: ME EEG+IMU pretrain, no distill/proto",ME_test_after_MI_finetune_zeroIMU,EEG_zeroIMU_fusion,elbow_Vz,-0.07317359479978958,0.9718771576881409,0.7599779367446899
-mock,"Baseline 3: ME EEG+IMU pretrain, no distill/proto",ME_test_after_MI_finetune_zeroIMU,EEG_zeroIMU_fusion,wrist_Vx,0.02461640502476032,1.010826587677002,0.7964296340942383
-mock,"Baseline 3: ME EEG+IMU pretrain, no distill/proto",ME_test_after_MI_finetune_zeroIMU,EEG_zeroIMU_fusion,wrist_Vy,0.04932654273971446,0.9894103407859802,0.7885044813156128
-mock,"Baseline 3: ME EEG+IMU pretrain, no distill/proto",ME_test_after_MI_finetune_zeroIMU,EEG_zeroIMU_fusion,wrist_Vz,-0.03102453117566373,1.013121724128723,0.7991092801094055
-mock,Baseline 4: ME distillation + MI fine-tune,ME_test_after_pretrain,teacher_EEG_IMU,shoulder_Vx,-0.01196436560790789,1.010942220687866,0.8056756854057312
-mock,Baseline 4: ME distillation + MI fine-tune,ME_test_after_pretrain,teacher_EEG_IMU,shoulder_Vy,-0.007561402209754744,0.9839800596237183,0.7894565463066101
-mock,Baseline 4: ME distillation + MI fine-tune,ME_test_after_pretrain,teacher_EEG_IMU,shoulder_Vz,0.01025377393525098,0.9929836392402649,0.785442054271698
-mock,Baseline 4: ME distillation + MI fine-tune,ME_test_after_pretrain,teacher_EEG_IMU,elbow_Vx,0.004132324426849466,1.024955987930298,0.8222160935401917
-mock,Baseline 4: ME distillation + MI fine-tune,ME_test_after_pretrain,teacher_EEG_IMU,elbow_Vy,-0.01242697400318739,1.020316362380981,0.8194472789764404
-mock,Baseline 4: ME distillation + MI fine-tune,ME_test_after_pretrain,teacher_EEG_IMU,elbow_Vz,-0.03356139110746672,0.9734484553337097,0.76180100440979
-mock,Baseline 4: ME distillation + MI fine-tune,ME_test_after_pretrain,teacher_EEG_IMU,wrist_Vx,0.01666535516068854,1.009733438491821,0.7959475517272949
-mock,Baseline 4: ME distillation + MI fine-tune,ME_test_after_pretrain,teacher_EEG_IMU,wrist_Vy,0.02074481733378462,0.9889864921569824,0.7895759344100952
-mock,Baseline 4: ME distillation + MI fine-tune,ME_test_after_pretrain,teacher_EEG_IMU,wrist_Vz,0.02115202345639429,1.0064537525177,0.7992135286331177
-mock,Baseline 4: ME distillation + MI fine-tune,ME_test_after_pretrain,student_EEG_only,shoulder_Vx,0.003978320184443813,1.015302419662476,0.8062009215354919
-mock,Baseline 4: ME distillation + MI fine-tune,ME_test_after_pretrain,student_EEG_only,shoulder_Vy,-0.01513539617634039,0.9850383400917053,0.7900190949440002
-mock,Baseline 4: ME distillation + MI fine-tune,ME_test_after_pretrain,student_EEG_only,shoulder_Vz,-0.0297178463494169,0.9929184913635254,0.7873970866203308
-mock,Baseline 4: ME distillation + MI fine-tune,ME_test_after_pretrain,student_EEG_only,elbow_Vx,-0.0279558496761565,1.028892874717712,0.8246964812278748
-mock,Baseline 4: ME distillation + MI fine-tune,ME_test_after_pretrain,student_EEG_only,elbow_Vy,-0.01701356200814043,1.02016294002533,0.8191332221031189
-mock,Baseline 4: ME distillation + MI fine-tune,ME_test_after_pretrain,student_EEG_only,elbow_Vz,-0.02951786970868208,0.9677990674972534,0.7572565674781799
-mock,Baseline 4: ME distillation + MI fine-tune,ME_test_after_pretrain,student_EEG_only,wrist_Vx,0.01587779113932329,1.009295225143433,0.7938039898872375
-mock,Baseline 4: ME distillation + MI fine-tune,ME_test_after_pretrain,student_EEG_only,wrist_Vy,0.0003288451213220201,0.9897932410240173,0.7896895408630371
-mock,Baseline 4: ME distillation + MI fine-tune,ME_test_after_pretrain,student_EEG_only,wrist_Vz,-0.06156493550305524,1.007639527320862,0.798993706703186
-mock,Baseline 4: ME distillation + MI fine-tune,MI_test,student_EEG_only,shoulder_Vx,0.01355693360906422,1.002216577529907,0.8019153475761414
-mock,Baseline 4: ME distillation + MI fine-tune,MI_test,student_EEG_only,shoulder_Vy,-0.0335788522032892,1.009716033935547,0.7987220883369446
-mock,Baseline 4: ME distillation + MI fine-tune,MI_test,student_EEG_only,shoulder_Vz,0.04272331539432077,0.9981539845466614,0.7934971451759338
-mock,Baseline 4: ME distillation + MI fine-tune,MI_test,student_EEG_only,elbow_Vx,0.04413423501584312,0.9759094715118408,0.782991886138916
-mock,Baseline 4: ME distillation + MI fine-tune,MI_test,student_EEG_only,elbow_Vy,-0.02075634538536012,1.007209420204163,0.7964898943901062
-mock,Baseline 4: ME distillation + MI fine-tune,MI_test,student_EEG_only,elbow_Vz,0.01492405795515797,1.023822903633118,0.8086726069450378
-mock,Baseline 4: ME distillation + MI fine-tune,MI_test,student_EEG_only,wrist_Vx,-0.006643060247728858,1.014521837234497,0.8120236396789551
-mock,Baseline 4: ME distillation + MI fine-tune,MI_test,student_EEG_only,wrist_Vy,-0.07246888963986116,1.004817128181458,0.8013435006141663
-mock,Baseline 4: ME distillation + MI fine-tune,MI_test,student_EEG_only,wrist_Vz,0.01198625454101395,1.006219506263733,0.8071370720863342
-mock,Baseline 4: ME distillation + MI fine-tune,ME_test_after_MI_finetune,student_EEG_only,shoulder_Vx,-0.002850321364022492,1.016262173652649,0.8066614866256714
-mock,Baseline 4: ME distillation + MI fine-tune,ME_test_after_MI_finetune,student_EEG_only,shoulder_Vy,-0.008167750717511735,0.9866584539413452,0.7914713025093079
-mock,Baseline 4: ME distillation + MI fine-tune,ME_test_after_MI_finetune,student_EEG_only,shoulder_Vz,-0.03087352305388654,0.9938059449195862,0.7884074449539185
-mock,Baseline 4: ME distillation + MI fine-tune,ME_test_after_MI_finetune,student_EEG_only,elbow_Vx,-0.03000020867509474,1.032992839813232,0.8278852701187134
-mock,Baseline 4: ME distillation + MI fine-tune,ME_test_after_MI_finetune,student_EEG_only,elbow_Vy,-0.01267491085878557,1.021422982215881,0.8202000260353088
-mock,Baseline 4: ME distillation + MI fine-tune,ME_test_after_MI_finetune,student_EEG_only,elbow_Vz,-0.02364508287322481,0.9679800868034363,0.7572696805000305
-mock,Baseline 4: ME distillation + MI fine-tune,ME_test_after_MI_finetune,student_EEG_only,wrist_Vx,0.02824901900727974,1.009347558021545,0.7937387228012085
-mock,Baseline 4: ME distillation + MI fine-tune,ME_test_after_MI_finetune,student_EEG_only,wrist_Vy,-0.002346747200916428,0.9898176193237305,0.7901103496551514
-mock,Baseline 4: ME distillation + MI fine-tune,ME_test_after_MI_finetune,student_EEG_only,wrist_Vz,-0.04707868801374598,1.008358955383301,0.7993522882461548
-mock,Baseline 5: Full model,ME_test_after_pretrain,teacher_lag_EEG_IMU,shoulder_Vx,-0.04831218726606076,1.01273512840271,0.8075549602508545
-mock,Baseline 5: Full model,ME_test_after_pretrain,teacher_lag_EEG_IMU,shoulder_Vy,0.01667341434897393,0.9847723245620728,0.7893723249435425
-mock,Baseline 5: Full model,ME_test_after_pretrain,teacher_lag_EEG_IMU,shoulder_Vz,0.01057470912467399,0.9937977194786072,0.7902528643608093
-mock,Baseline 5: Full model,ME_test_after_pretrain,teacher_lag_EEG_IMU,elbow_Vx,-0.002112414864086339,1.052456259727478,0.8446863889694214
-mock,Baseline 5: Full model,ME_test_after_pretrain,teacher_lag_EEG_IMU,elbow_Vy,0.02536332732112675,1.02267599105835,0.8229401707649231
-mock,Baseline 5: Full model,ME_test_after_pretrain,teacher_lag_EEG_IMU,elbow_Vz,0.02503616783376244,0.9664269089698792,0.7558396458625793
-mock,Baseline 5: Full model,ME_test_after_pretrain,teacher_lag_EEG_IMU,wrist_Vx,0.00914115684021352,1.009954333305359,0.7966011762619019
-mock,Baseline 5: Full model,ME_test_after_pretrain,teacher_lag_EEG_IMU,wrist_Vy,0.04597697484485751,0.987758457660675,0.7882705330848694
-mock,Baseline 5: Full model,ME_test_after_pretrain,teacher_lag_EEG_IMU,wrist_Vz,0.05203505870270207,1.005461096763611,0.7957306504249573
-mock,Baseline 5: Full model,ME_test_after_pretrain,student_EEG_only,shoulder_Vx,0.05936032849226552,1.008397698402405,0.8043645024299622
-mock,Baseline 5: Full model,ME_test_after_pretrain,student_EEG_only,shoulder_Vy,0.03417414192853351,0.9823201894760132,0.7866023182868958
-mock,Baseline 5: Full model,ME_test_after_pretrain,student_EEG_only,shoulder_Vz,-0.008882832261888522,0.9939154386520386,0.7898169755935669
-mock,Baseline 5: Full model,ME_test_after_pretrain,student_EEG_only,elbow_Vx,0.01693048045853928,1.027494072914124,0.8256270289421082
-mock,Baseline 5: Full model,ME_test_after_pretrain,student_EEG_only,elbow_Vy,-0.003395507127256092,1.023696899414062,0.8204779624938965
-mock,Baseline 5: Full model,ME_test_after_pretrain,student_EEG_only,elbow_Vz,0.0513852579991252,0.974157989025116,0.7640363574028015
-mock,Baseline 5: Full model,ME_test_after_pretrain,student_EEG_only,wrist_Vx,-0.007811804734610324,1.017752528190613,0.8007200956344604
-mock,Baseline 5: Full model,ME_test_after_pretrain,student_EEG_only,wrist_Vy,0.02337441209332068,0.9892458319664001,0.7894394993782043
-mock,Baseline 5: Full model,ME_test_after_pretrain,student_EEG_only,wrist_Vz,-0.01122400653541901,1.010206341743469,0.798109769821167
-mock,Baseline 5: Full model,MI_test,student_EEG_only,shoulder_Vx,0.001030662171721516,0.9974596500396729,0.7968717217445374
-mock,Baseline 5: Full model,MI_test,student_EEG_only,shoulder_Vy,-0.02544427742347275,1.009363532066345,0.7973437309265137
-mock,Baseline 5: Full model,MI_test,student_EEG_only,shoulder_Vz,0.03213702872891074,0.9980611205101013,0.7946332693099976
-mock,Baseline 5: Full model,MI_test,student_EEG_only,elbow_Vx,-0.02988733885751084,0.979099690914154,0.7859481573104858
-mock,Baseline 5: Full model,MI_test,student_EEG_only,elbow_Vy,0.01629249262278792,1.008074998855591,0.7964548468589783
-mock,Baseline 5: Full model,MI_test,student_EEG_only,elbow_Vz,-0.06572284384020725,1.036780953407288,0.8201617002487183
-mock,Baseline 5: Full model,MI_test,student_EEG_only,wrist_Vx,-0.01376511965890004,1.024311304092407,0.8183764219284058
-mock,Baseline 5: Full model,MI_test,student_EEG_only,wrist_Vy,-0.003043586061107323,1.001326441764832,0.797299861907959
-mock,Baseline 5: Full model,MI_test,student_EEG_only,wrist_Vz,0.04538126668422141,1.008720278739929,0.8083692193031311
-mock,Baseline 5: Full model,ME_test_after_MI_finetune,student_EEG_only,shoulder_Vx,0.05933410652437987,1.008388161659241,0.8043526411056519
-mock,Baseline 5: Full model,ME_test_after_MI_finetune,student_EEG_only,shoulder_Vy,0.02731388471136651,0.9831299781799316,0.7872893810272217
-mock,Baseline 5: Full model,ME_test_after_MI_finetune,student_EEG_only,shoulder_Vz,-0.006399027734860542,0.9942193627357483,0.789717435836792
-mock,Baseline 5: Full model,ME_test_after_MI_finetune,student_EEG_only,elbow_Vx,0.002660969595809944,1.031184077262878,0.8293266296386719
-mock,Baseline 5: Full model,ME_test_after_MI_finetune,student_EEG_only,elbow_Vy,-0.002291590985312589,1.023039102554321,0.8201122879981995
-mock,Baseline 5: Full model,ME_test_after_MI_finetune,student_EEG_only,elbow_Vz,0.05037466759822902,0.9740108847618103,0.764024019241333
-mock,Baseline 5: Full model,ME_test_after_MI_finetune,student_EEG_only,wrist_Vx,-0.004110813227621364,1.017675876617432,0.8007484674453735
-mock,Baseline 5: Full model,ME_test_after_MI_finetune,student_EEG_only,wrist_Vy,0.009662780384623003,0.9897914528846741,0.7896634340286255
-mock,Baseline 5: Full model,ME_test_after_MI_finetune,student_EEG_only,wrist_Vz,-0.007592826172897004,1.011176824569702,0.7987298369407654
-mock,Baseline 6: Bidirectional cross-modal MHA fusion,ME_test_after_pretrain,EEG_IMU_BiCMHA_fusion,shoulder_Vx,-0.003596777224007201,1.027758121490479,0.8199633359909058
-mock,Baseline 6: Bidirectional cross-modal MHA fusion,ME_test_after_pretrain,EEG_IMU_BiCMHA_fusion,shoulder_Vy,-0.01878362173382839,1.003764986991882,0.8085790276527405
-mock,Baseline 6: Bidirectional cross-modal MHA fusion,ME_test_after_pretrain,EEG_IMU_BiCMHA_fusion,shoulder_Vz,-0.01367962820541494,1.033988952636719,0.8186182379722595
-mock,Baseline 6: Bidirectional cross-modal MHA fusion,ME_test_after_pretrain,EEG_IMU_BiCMHA_fusion,elbow_Vx,0.00725043008849334,1.034183382987976,0.8253520131111145
-mock,Baseline 6: Bidirectional cross-modal MHA fusion,ME_test_after_pretrain,EEG_IMU_BiCMHA_fusion,elbow_Vy,0.001107727377989257,1.040605425834656,0.8394951224327087
-mock,Baseline 6: Bidirectional cross-modal MHA fusion,ME_test_after_pretrain,EEG_IMU_BiCMHA_fusion,elbow_Vz,0.0164262699479134,1.015592336654663,0.8005179762840271
-mock,Baseline 6: Bidirectional cross-modal MHA fusion,ME_test_after_pretrain,EEG_IMU_BiCMHA_fusion,wrist_Vx,0.01840926589511305,1.01776111125946,0.7990209460258484
-mock,Baseline 6: Bidirectional cross-modal MHA fusion,ME_test_after_pretrain,EEG_IMU_BiCMHA_fusion,wrist_Vy,0.02546343676270863,0.9920545816421509,0.7884563207626343
-mock,Baseline 6: Bidirectional cross-modal MHA fusion,ME_test_after_pretrain,EEG_IMU_BiCMHA_fusion,wrist_Vz,0.01626925908694835,1.017922878265381,0.810000479221344
-mock,Baseline 6: Bidirectional cross-modal MHA fusion,MI_test,EEG_zeroIMU_BiCMHA_fusion,shoulder_Vx,-0.01939057844537109,1.001138925552368,0.7998532056808472
-mock,Baseline 6: Bidirectional cross-modal MHA fusion,MI_test,EEG_zeroIMU_BiCMHA_fusion,shoulder_Vy,-0.02756357277389672,1.016869425773621,0.8061730265617371
-mock,Baseline 6: Bidirectional cross-modal MHA fusion,MI_test,EEG_zeroIMU_BiCMHA_fusion,shoulder_Vz,-0.01108892271395082,1.02657163143158,0.8212717175483704
-mock,Baseline 6: Bidirectional cross-modal MHA fusion,MI_test,EEG_zeroIMU_BiCMHA_fusion,elbow_Vx,0.03978067134273916,0.9789502620697021,0.7837563157081604
-mock,Baseline 6: Bidirectional cross-modal MHA fusion,MI_test,EEG_zeroIMU_BiCMHA_fusion,elbow_Vy,-0.08494472895043047,1.01439893245697,0.8027534484863281
-mock,Baseline 6: Bidirectional cross-modal MHA fusion,MI_test,EEG_zeroIMU_BiCMHA_fusion,elbow_Vz,0.01311154519991771,1.07168173789978,0.8538945317268372
-mock,Baseline 6: Bidirectional cross-modal MHA fusion,MI_test,EEG_zeroIMU_BiCMHA_fusion,wrist_Vx,-0.03718555730416011,1.022769331932068,0.814134955406189
-mock,Baseline 6: Bidirectional cross-modal MHA fusion,MI_test,EEG_zeroIMU_BiCMHA_fusion,wrist_Vy,0.02765784203920275,1.0001460313797,0.7968658208847046
-mock,Baseline 6: Bidirectional cross-modal MHA fusion,MI_test,EEG_zeroIMU_BiCMHA_fusion,wrist_Vz,-0.01595841768562308,1.022947311401367,0.8193045258522034
-mock,Baseline 6: Bidirectional cross-modal MHA fusion,ME_test_after_MI_finetune_zeroIMU,EEG_zeroIMU_BiCMHA_fusion,shoulder_Vx,-0.0446079896504472,1.01596212387085,0.8115135431289673
-mock,Baseline 6: Bidirectional cross-modal MHA fusion,ME_test_after_MI_finetune_zeroIMU,EEG_zeroIMU_BiCMHA_fusion,shoulder_Vy,-0.01626193552036355,0.9950115084648132,0.7994099259376526
-mock,Baseline 6: Bidirectional cross-modal MHA fusion,ME_test_after_MI_finetune_zeroIMU,EEG_zeroIMU_BiCMHA_fusion,shoulder_Vz,-0.02468948845272033,1.031987071037292,0.8152341246604919
-mock,Baseline 6: Bidirectional cross-modal MHA fusion,ME_test_after_MI_finetune_zeroIMU,EEG_zeroIMU_BiCMHA_fusion,elbow_Vx,0.004218521145920999,1.022795915603638,0.8197723627090454
-mock,Baseline 6: Bidirectional cross-modal MHA fusion,ME_test_after_MI_finetune_zeroIMU,EEG_zeroIMU_BiCMHA_fusion,elbow_Vy,0.004882785317675825,1.027570128440857,0.8281343579292297
-mock,Baseline 6: Bidirectional cross-modal MHA fusion,ME_test_after_MI_finetune_zeroIMU,EEG_zeroIMU_BiCMHA_fusion,elbow_Vz,0.002181325382375394,1.019793033599854,0.8053299188613892
-mock,Baseline 6: Bidirectional cross-modal MHA fusion,ME_test_after_MI_finetune_zeroIMU,EEG_zeroIMU_BiCMHA_fusion,wrist_Vx,0.0270823101193283,1.013032197952271,0.7943416833877563
-mock,Baseline 6: Bidirectional cross-modal MHA fusion,ME_test_after_MI_finetune_zeroIMU,EEG_zeroIMU_BiCMHA_fusion,wrist_Vy,0.02112288970217937,0.9890303611755371,0.7898603677749634
-mock,Baseline 6: Bidirectional cross-modal MHA fusion,ME_test_after_MI_finetune_zeroIMU,EEG_zeroIMU_BiCMHA_fusion,wrist_Vz,0.01328993873249912,1.02266252040863,0.8161032199859619
-mock,Baseline 7: Normal MHA fusion,ME_test_after_pretrain,EEG_IMU_NormalMHA_fusion,shoulder_Vx,-0.04505482214513395,1.015119910240173,0.8063607811927795
-mock,Baseline 7: Normal MHA fusion,ME_test_after_pretrain,EEG_IMU_NormalMHA_fusion,shoulder_Vy,-0.03873569434010817,0.9876172542572021,0.7917366623878479
-mock,Baseline 7: Normal MHA fusion,ME_test_after_pretrain,EEG_IMU_NormalMHA_fusion,shoulder_Vz,-0.02287666276414091,0.9993075728416443,0.7927448153495789
-mock,Baseline 7: Normal MHA fusion,ME_test_after_pretrain,EEG_IMU_NormalMHA_fusion,elbow_Vx,0.01784286395305998,1.024433612823486,0.8227145671844482
-mock,Baseline 7: Normal MHA fusion,ME_test_after_pretrain,EEG_IMU_NormalMHA_fusion,elbow_Vy,-0.01161379547063315,1.022186875343323,0.8231358528137207
-mock,Baseline 7: Normal MHA fusion,ME_test_after_pretrain,EEG_IMU_NormalMHA_fusion,elbow_Vz,-0.04518631747891615,0.9894232749938965,0.7756781578063965
-mock,Baseline 7: Normal MHA fusion,ME_test_after_pretrain,EEG_IMU_NormalMHA_fusion,wrist_Vx,0.007924152200124272,1.011463522911072,0.7975661158561707
-mock,Baseline 7: Normal MHA fusion,ME_test_after_pretrain,EEG_IMU_NormalMHA_fusion,wrist_Vy,0.055398751779115,0.9935978055000305,0.7948060035705566
-mock,Baseline 7: Normal MHA fusion,ME_test_after_pretrain,EEG_IMU_NormalMHA_fusion,wrist_Vz,-0.01780053377761023,1.021650314331055,0.8058463335037231
-mock,Baseline 7: Normal MHA fusion,MI_test,EEG_zeroIMU_NormalMHA_fusion,shoulder_Vx,-0.01918223248594222,0.9978368878364563,0.7971473336219788
-mock,Baseline 7: Normal MHA fusion,MI_test,EEG_zeroIMU_NormalMHA_fusion,shoulder_Vy,-0.06099075080682529,1.011319160461426,0.7991487383842468
-mock,Baseline 7: Normal MHA fusion,MI_test,EEG_zeroIMU_NormalMHA_fusion,shoulder_Vz,-0.06504982018537267,1.008879542350769,0.8043749332427979
-mock,Baseline 7: Normal MHA fusion,MI_test,EEG_zeroIMU_NormalMHA_fusion,elbow_Vx,0.04416278303948092,0.9738242030143738,0.7819519639015198
-mock,Baseline 7: Normal MHA fusion,MI_test,EEG_zeroIMU_NormalMHA_fusion,elbow_Vy,-0.001534676770302819,1.006157636642456,0.7945738434791565
-mock,Baseline 7: Normal MHA fusion,MI_test,EEG_zeroIMU_NormalMHA_fusion,elbow_Vz,-0.04198931657095529,1.04692542552948,0.8312983512878418
-mock,Baseline 7: Normal MHA fusion,MI_test,EEG_zeroIMU_NormalMHA_fusion,wrist_Vx,-0.01961473417697924,1.016013503074646,0.8143136501312256
-mock,Baseline 7: Normal MHA fusion,MI_test,EEG_zeroIMU_NormalMHA_fusion,wrist_Vy,-0.03720823696740561,1.005911827087402,0.8017548322677612
-mock,Baseline 7: Normal MHA fusion,MI_test,EEG_zeroIMU_NormalMHA_fusion,wrist_Vz,0.01595469472031951,1.024177312850952,0.820472776889801
-mock,Baseline 7: Normal MHA fusion,ME_test_after_MI_finetune_zeroIMU,EEG_zeroIMU_NormalMHA_fusion,shoulder_Vx,-0.0230895949101732,1.011923432350159,0.806136429309845
-mock,Baseline 7: Normal MHA fusion,ME_test_after_MI_finetune_zeroIMU,EEG_zeroIMU_NormalMHA_fusion,shoulder_Vy,-0.0389702706614427,0.9870129227638245,0.7923060655593872
-mock,Baseline 7: Normal MHA fusion,ME_test_after_MI_finetune_zeroIMU,EEG_zeroIMU_NormalMHA_fusion,shoulder_Vz,-0.00416974447292608,1.003745913505554,0.7963113188743591
-mock,Baseline 7: Normal MHA fusion,ME_test_after_MI_finetune_zeroIMU,EEG_zeroIMU_NormalMHA_fusion,elbow_Vx,0.0427102926699172,1.024998545646667,0.8230288028717041
-mock,Baseline 7: Normal MHA fusion,ME_test_after_MI_finetune_zeroIMU,EEG_zeroIMU_NormalMHA_fusion,elbow_Vy,-0.002684991619671188,1.021787166595459,0.8203364014625549
-mock,Baseline 7: Normal MHA fusion,ME_test_after_MI_finetune_zeroIMU,EEG_zeroIMU_NormalMHA_fusion,elbow_Vz,-0.03758323173706903,0.9921426773071289,0.7789009809494019
-mock,Baseline 7: Normal MHA fusion,ME_test_after_MI_finetune_zeroIMU,EEG_zeroIMU_NormalMHA_fusion,wrist_Vx,0.01030287743231876,1.010873198509216,0.7959469556808472
-mock,Baseline 7: Normal MHA fusion,ME_test_after_MI_finetune_zeroIMU,EEG_zeroIMU_NormalMHA_fusion,wrist_Vy,0.05260222791842562,0.9911888837814331,0.7928650975227356
-mock,Baseline 7: Normal MHA fusion,ME_test_after_MI_finetune_zeroIMU,EEG_zeroIMU_NormalMHA_fusion,wrist_Vz,-0.02034463845115567,1.026013135910034,0.8080332279205322
+mock,Baseline 0: Time-lagged MLR,MI_test,linear,wrist_Vz,0.01202439283254262,1.017669200897217,0.8163584470748901
+mock,Baseline 0: Time-lagged MLR,ME_test,linear,shoulder_Vx,-0.04479786965729642,1.033917188644409,0.8258246183395386
+mock,Baseline 0: Time-lagged MLR,ME_test,linear,shoulder_Vy,0.0343930144912434,0.9923858046531677,0.799574613571167
+mock,Baseline 0: Time-lagged MLR,ME_test,linear,shoulder_Vz,-0.006325803387486751,1.00925886631012,0.8043454885482788
+mock,Baseline 0: Time-lagged MLR,ME_test,linear,elbow_Vx,-0.0086848964419929,1.03832745552063,0.8356719017028809
+mock,Baseline 0: Time-lagged MLR,ME_test,linear,elbow_Vy,0.01995521203555132,1.031953096389771,0.8303325176239014
+mock,Baseline 0: Time-lagged MLR,ME_test,linear,elbow_Vz,-0.02161792951698121,0.9882290363311768,0.7769874334335327
+mock,Baseline 0: Time-lagged MLR,ME_test,linear,wrist_Vx,-0.02855495845780055,1.027124047279358,0.8096728324890137
+mock,Baseline 0: Time-lagged MLR,ME_test,linear,wrist_Vy,-0.04092760817523282,1.011312365531921,0.8076008558273315
+mock,Baseline 0: Time-lagged MLR,ME_test,linear,wrist_Vz,-0.004327864880414567,1.020313739776611,0.8095852732658386
+mock,Baseline 1: MI-only EEG,MI_test,EEG_only,shoulder_Vx,-0.01693510883160648,0.9966153502464294,0.7975769639015198
+mock,Baseline 1: MI-only EEG,MI_test,EEG_only,shoulder_Vy,0.03631729185405596,1.014576435089111,0.7969529628753662
+mock,Baseline 1: MI-only EEG,MI_test,EEG_only,shoulder_Vz,-0.000974780554248546,0.9982980489730835,0.7939251661300659
+mock,Baseline 1: MI-only EEG,MI_test,EEG_only,elbow_Vx,0.02866117234370515,0.9761503338813782,0.7836039662361145
+mock,Baseline 1: MI-only EEG,MI_test,EEG_only,elbow_Vy,-0.009247430590785099,1.006982088088989,0.7971405982971191
+mock,Baseline 1: MI-only EEG,MI_test,EEG_only,elbow_Vz,-0.0110717442349631,1.025020122528076,0.8101497292518616
+mock,Baseline 1: MI-only EEG,MI_test,EEG_only,wrist_Vx,0.03818324340898031,1.021942019462585,0.8155311346054077
+mock,Baseline 1: MI-only EEG,MI_test,EEG_only,wrist_Vy,-0.01540564321485873,1.005899906158447,0.8021849989891052
+mock,Baseline 1: MI-only EEG,MI_test,EEG_only,wrist_Vz,-0.003968961918238716,1.017693758010864,0.8154536485671997
+mock,Baseline 1: MI-only EEG,ME_test_final_model,EEG_only,shoulder_Vx,-0.03975713469045054,1.011186957359314,0.8062156438827515
+mock,Baseline 1: MI-only EEG,ME_test_final_model,EEG_only,shoulder_Vy,-0.02247040835519155,0.991372287273407,0.7955778241157532
+mock,Baseline 1: MI-only EEG,ME_test_final_model,EEG_only,shoulder_Vz,0.05316413582576023,0.9908614158630371,0.786238968372345
+mock,Baseline 1: MI-only EEG,ME_test_final_model,EEG_only,elbow_Vx,-0.03747812803059881,1.032967209815979,0.8281854391098022
+mock,Baseline 1: MI-only EEG,ME_test_final_model,EEG_only,elbow_Vy,0.0131332799523142,1.020660042762756,0.819101870059967
+mock,Baseline 1: MI-only EEG,ME_test_final_model,EEG_only,elbow_Vz,-0.01324653293558965,0.9677438139915466,0.757899820804596
+mock,Baseline 1: MI-only EEG,ME_test_final_model,EEG_only,wrist_Vx,0.01383378366657319,1.016562342643738,0.7991155982017517
+mock,Baseline 1: MI-only EEG,ME_test_final_model,EEG_only,wrist_Vy,0.01509395161907849,0.99125736951828,0.7900413274765015
+mock,Baseline 1: MI-only EEG,ME_test_final_model,EEG_only,wrist_Vz,0.04288062977085546,1.015750765800476,0.8005889654159546
+mock,Baseline 2: ME EEG pretrain + MI fine-tune,ME_test_after_pretrain,EEG_only,shoulder_Vx,0.01794131097565613,1.009369850158691,0.8054269552230835
+mock,Baseline 2: ME EEG pretrain + MI fine-tune,ME_test_after_pretrain,EEG_only,shoulder_Vy,-0.02238873701891215,0.9867931604385376,0.7906118035316467
+mock,Baseline 2: ME EEG pretrain + MI fine-tune,ME_test_after_pretrain,EEG_only,shoulder_Vz,0.05478037988656501,0.9907591342926025,0.786129891872406
+mock,Baseline 2: ME EEG pretrain + MI fine-tune,ME_test_after_pretrain,EEG_only,elbow_Vx,-0.03756738127937921,1.036856651306152,0.8335263729095459
+mock,Baseline 2: ME EEG pretrain + MI fine-tune,ME_test_after_pretrain,EEG_only,elbow_Vy,0.03056863036324537,1.018660306930542,0.8203630447387695
+mock,Baseline 2: ME EEG pretrain + MI fine-tune,ME_test_after_pretrain,EEG_only,elbow_Vz,0.008100360158527014,0.9697563648223877,0.7598919868469238
+mock,Baseline 2: ME EEG pretrain + MI fine-tune,ME_test_after_pretrain,EEG_only,wrist_Vx,-0.01018680035114209,1.012434005737305,0.7956084609031677
+mock,Baseline 2: ME EEG pretrain + MI fine-tune,ME_test_after_pretrain,EEG_only,wrist_Vy,0.03615414308093829,0.9895375967025757,0.7892745733261108
+mock,Baseline 2: ME EEG pretrain + MI fine-tune,ME_test_after_pretrain,EEG_only,wrist_Vz,0.008835675982259416,1.009056806564331,0.7959602475166321
+mock,Baseline 2: ME EEG pretrain + MI fine-tune,MI_test,EEG_only,shoulder_Vx,-0.004393753769651087,0.9993743300437927,0.7971669435501099
+mock,Baseline 2: ME EEG pretrain + MI fine-tune,MI_test,EEG_only,shoulder_Vy,-0.006007476268899918,1.011711359024048,0.7985673546791077
+mock,Baseline 2: ME EEG pretrain + MI fine-tune,MI_test,EEG_only,shoulder_Vz,-0.005349034335399244,0.9999185800552368,0.7953992486000061
+mock,Baseline 2: ME EEG pretrain + MI fine-tune,MI_test,EEG_only,elbow_Vx,-0.0226494955425493,0.981035053730011,0.7864270806312561
+mock,Baseline 2: ME EEG pretrain + MI fine-tune,MI_test,EEG_only,elbow_Vy,0.01818662659833774,1.004836559295654,0.7951609492301941
+mock,Baseline 2: ME EEG pretrain + MI fine-tune,MI_test,EEG_only,elbow_Vz,-0.01050893582262817,1.029487252235413,0.8132218718528748
+mock,Baseline 2: ME EEG pretrain + MI fine-tune,MI_test,EEG_only,wrist_Vx,0.0186455287096935,1.01496696472168,0.8131735324859619
+mock,Baseline 2: ME EEG pretrain + MI fine-tune,MI_test,EEG_only,wrist_Vy,0.01902759337658041,1.003171443939209,0.7970761060714722
+mock,Baseline 2: ME EEG pretrain + MI fine-tune,MI_test,EEG_only,wrist_Vz,-0.03392340518505317,1.011569380760193,0.8124620318412781
+mock,Baseline 2: ME EEG pretrain + MI fine-tune,ME_test_after_MI_finetune,EEG_only,shoulder_Vx,0.007276008177882592,1.012029767036438,0.807327151298523
+mock,Baseline 2: ME EEG pretrain + MI fine-tune,ME_test_after_MI_finetune,EEG_only,shoulder_Vy,-0.01755149429377332,0.9884473085403442,0.7916326522827148
+mock,Baseline 2: ME EEG pretrain + MI fine-tune,ME_test_after_MI_finetune,EEG_only,shoulder_Vz,0.03611727067468402,0.9928686022758484,0.7872494459152222
+mock,Baseline 2: ME EEG pretrain + MI fine-tune,ME_test_after_MI_finetune,EEG_only,elbow_Vx,-0.03756154811939331,1.035162806510925,0.8321955800056458
+mock,Baseline 2: ME EEG pretrain + MI fine-tune,ME_test_after_MI_finetune,EEG_only,elbow_Vy,0.004938680442168615,1.021582841873169,0.8243412971496582
+mock,Baseline 2: ME EEG pretrain + MI fine-tune,ME_test_after_MI_finetune,EEG_only,elbow_Vz,-0.005529089168346102,0.9725653529167175,0.7631422877311707
+mock,Baseline 2: ME EEG pretrain + MI fine-tune,ME_test_after_MI_finetune,EEG_only,wrist_Vx,-0.03134407136519136,1.014626741409302,0.7976346611976624
+mock,Baseline 2: ME EEG pretrain + MI fine-tune,ME_test_after_MI_finetune,EEG_only,wrist_Vy,0.01645912719071969,0.9912346005439758,0.791067898273468
+mock,Baseline 2: ME EEG pretrain + MI fine-tune,ME_test_after_MI_finetune,EEG_only,wrist_Vz,-0.005656670023416761,1.009432673454285,0.7983486652374268
+mock,"Baseline 3: ME EEG+IMU pretrain, no distill/proto",ME_test_after_pretrain,EEG_IMU_fusion,shoulder_Vx,-0.009975804958769513,1.010792016983032,0.8052258491516113
+mock,"Baseline 3: ME EEG+IMU pretrain, no distill/proto",ME_test_after_pretrain,EEG_IMU_fusion,shoulder_Vy,-0.02902978595533891,0.9851195812225342,0.7896459102630615
+mock,"Baseline 3: ME EEG+IMU pretrain, no distill/proto",ME_test_after_pretrain,EEG_IMU_fusion,shoulder_Vz,-0.02249745273949033,0.9965841174125671,0.78940749168396
+mock,"Baseline 3: ME EEG+IMU pretrain, no distill/proto",ME_test_after_pretrain,EEG_IMU_fusion,elbow_Vx,-0.008030513221425378,1.026544570922852,0.8221428394317627
+mock,"Baseline 3: ME EEG+IMU pretrain, no distill/proto",ME_test_after_pretrain,EEG_IMU_fusion,elbow_Vy,0.0451912353808297,1.017856001853943,0.8184758424758911
+mock,"Baseline 3: ME EEG+IMU pretrain, no distill/proto",ME_test_after_pretrain,EEG_IMU_fusion,elbow_Vz,-0.02058068359849746,0.9695496559143066,0.7576996088027954
+mock,"Baseline 3: ME EEG+IMU pretrain, no distill/proto",ME_test_after_pretrain,EEG_IMU_fusion,wrist_Vx,0.005987180927498965,1.010943651199341,0.7955881953239441
+mock,"Baseline 3: ME EEG+IMU pretrain, no distill/proto",ME_test_after_pretrain,EEG_IMU_fusion,wrist_Vy,0.03057979050500149,0.9916628003120422,0.7899012565612793
+mock,"Baseline 3: ME EEG+IMU pretrain, no distill/proto",ME_test_after_pretrain,EEG_IMU_fusion,wrist_Vz,0.003797475434478848,1.009200811386108,0.7970729470252991
+mock,"Baseline 3: ME EEG+IMU pretrain, no distill/proto",MI_test,EEG_zeroIMU_fusion,shoulder_Vx,-0.008075313089346389,0.9963268041610718,0.7966892719268799
+mock,"Baseline 3: ME EEG+IMU pretrain, no distill/proto",MI_test,EEG_zeroIMU_fusion,shoulder_Vy,-0.07497115135026568,1.009161591529846,0.7980093955993652
+mock,"Baseline 3: ME EEG+IMU pretrain, no distill/proto",MI_test,EEG_zeroIMU_fusion,shoulder_Vz,-0.006261144725243735,0.9976421594619751,0.7933149337768555
+mock,"Baseline 3: ME EEG+IMU pretrain, no distill/proto",MI_test,EEG_zeroIMU_fusion,elbow_Vx,-0.007623590200545651,0.9760878682136536,0.7844203114509583
+mock,"Baseline 3: ME EEG+IMU pretrain, no distill/proto",MI_test,EEG_zeroIMU_fusion,elbow_Vy,0.00602046279058662,1.00642204284668,0.7957477569580078
+mock,"Baseline 3: ME EEG+IMU pretrain, no distill/proto",MI_test,EEG_zeroIMU_fusion,elbow_Vz,0.03307270774239342,1.024468421936035,0.8088080883026123
+mock,"Baseline 3: ME EEG+IMU pretrain, no distill/proto",MI_test,EEG_zeroIMU_fusion,wrist_Vx,-0.0003291099184121663,1.014256596565247,0.8127155900001526
+mock,"Baseline 3: ME EEG+IMU pretrain, no distill/proto",MI_test,EEG_zeroIMU_fusion,wrist_Vy,-0.02974860350836618,1.006020307540894,0.8036448359489441
+mock,"Baseline 3: ME EEG+IMU pretrain, no distill/proto",MI_test,EEG_zeroIMU_fusion,wrist_Vz,0.008985569439691133,1.011500358581543,0.8110376000404358
+mock,"Baseline 3: ME EEG+IMU pretrain, no distill/proto",ME_test_after_MI_finetune_zeroIMU,EEG_zeroIMU_fusion,shoulder_Vx,0.009275661994855007,1.009504199028015,0.8060131669044495
+mock,"Baseline 3: ME EEG+IMU pretrain, no distill/proto",ME_test_after_MI_finetune_zeroIMU,EEG_zeroIMU_fusion,shoulder_Vy,-0.0349176343857862,0.9843363761901855,0.7898105382919312
+mock,"Baseline 3: ME EEG+IMU pretrain, no distill/proto",ME_test_after_MI_finetune_zeroIMU,EEG_zeroIMU_fusion,shoulder_Vz,0.02473753005898434,0.9926943778991699,0.7862520813941956
+mock,"Baseline 3: ME EEG+IMU pretrain, no distill/proto",ME_test_after_MI_finetune_zeroIMU,EEG_zeroIMU_fusion,elbow_Vx,0.0426434101377608,1.026231169700623,0.8225501775741577
+mock,"Baseline 3: ME EEG+IMU pretrain, no distill/proto",ME_test_after_MI_finetune_zeroIMU,EEG_zeroIMU_fusion,elbow_Vy,0.04648599183184417,1.019322633743286,0.8171447515487671
+mock,"Baseline 3: ME EEG+IMU pretrain, no distill/proto",ME_test_after_MI_finetune_zeroIMU,EEG_zeroIMU_fusion,elbow_Vz,-0.07318346959911794,0.9718789458274841,0.759977400302887
+mock,"Baseline 3: ME EEG+IMU pretrain, no distill/proto",ME_test_after_MI_finetune_zeroIMU,EEG_zeroIMU_fusion,wrist_Vx,0.0246075430996245,1.010830521583557,0.7964346408843994
+mock,"Baseline 3: ME EEG+IMU pretrain, no distill/proto",ME_test_after_MI_finetune_zeroIMU,EEG_zeroIMU_fusion,wrist_Vy,0.04931914165473195,0.9894188642501831,0.7885087132453918
+mock,"Baseline 3: ME EEG+IMU pretrain, no distill/proto",ME_test_after_MI_finetune_zeroIMU,EEG_zeroIMU_fusion,wrist_Vz,-0.03104392914683885,1.01313841342926,0.7991155982017517
+mock,Baseline 4: ME distillation + MI fine-tune,ME_test_after_pretrain,teacher_EEG_IMU,shoulder_Vx,-0.01196355884789358,1.01094388961792,0.8056780695915222
+mock,Baseline 4: ME distillation + MI fine-tune,ME_test_after_pretrain,teacher_EEG_IMU,shoulder_Vy,-0.00755248294236141,0.9839792847633362,0.789455235004425
+mock,Baseline 4: ME distillation + MI fine-tune,ME_test_after_pretrain,teacher_EEG_IMU,shoulder_Vz,0.01025446032992671,0.9929844737052917,0.7854421138763428
+mock,Baseline 4: ME distillation + MI fine-tune,ME_test_after_pretrain,teacher_EEG_IMU,elbow_Vx,0.004150397009464513,1.024956107139587,0.8222166299819946
+mock,Baseline 4: ME distillation + MI fine-tune,ME_test_after_pretrain,teacher_EEG_IMU,elbow_Vy,-0.01243331552304319,1.020313143730164,0.819446325302124
+mock,Baseline 4: ME distillation + MI fine-tune,ME_test_after_pretrain,teacher_EEG_IMU,elbow_Vz,-0.03355794359097787,0.9734452366828918,0.7617985606193542
+mock,Baseline 4: ME distillation + MI fine-tune,ME_test_after_pretrain,teacher_EEG_IMU,wrist_Vx,0.01666622690082477,1.009733915328979,0.7959489226341248
+mock,Baseline 4: ME distillation + MI fine-tune,ME_test_after_pretrain,teacher_EEG_IMU,wrist_Vy,0.02074052651805337,0.9889843463897705,0.7895761728286743
+mock,Baseline 4: ME distillation + MI fine-tune,ME_test_after_pretrain,teacher_EEG_IMU,wrist_Vz,0.02114628593132922,1.006453990936279,0.799212634563446
+mock,Baseline 4: ME distillation + MI fine-tune,ME_test_after_pretrain,student_EEG_only,shoulder_Vx,0.003980990182277082,1.015297174453735,0.8061965107917786
+mock,Baseline 4: ME distillation + MI fine-tune,ME_test_after_pretrain,student_EEG_only,shoulder_Vy,-0.01511964568945756,0.9850348830223083,0.7900168895721436
+mock,Baseline 4: ME distillation + MI fine-tune,ME_test_after_pretrain,student_EEG_only,shoulder_Vz,-0.02968999116075824,0.9929183125495911,0.787398099899292
+mock,Baseline 4: ME distillation + MI fine-tune,ME_test_after_pretrain,student_EEG_only,elbow_Vx,-0.02796394071851204,1.028895735740662,0.8246985673904419
+mock,Baseline 4: ME distillation + MI fine-tune,ME_test_after_pretrain,student_EEG_only,elbow_Vy,-0.01704139336369317,1.020167231559753,0.8191359043121338
+mock,Baseline 4: ME distillation + MI fine-tune,ME_test_after_pretrain,student_EEG_only,elbow_Vz,-0.02952748432648542,0.9677973985671997,0.7572554349899292
+mock,Baseline 4: ME distillation + MI fine-tune,ME_test_after_pretrain,student_EEG_only,wrist_Vx,0.01588542012493676,1.009296774864197,0.7938034534454346
+mock,Baseline 4: ME distillation + MI fine-tune,ME_test_after_pretrain,student_EEG_only,wrist_Vy,0.0003407854577242362,0.9897912740707397,0.7896890640258789
+mock,Baseline 4: ME distillation + MI fine-tune,ME_test_after_pretrain,student_EEG_only,wrist_Vz,-0.06156082165103267,1.00764012336731,0.7989940643310547
+mock,Baseline 4: ME distillation + MI fine-tune,MI_test,student_EEG_only,shoulder_Vx,0.01354557226266172,1.002211689949036,0.8019102811813354
+mock,Baseline 4: ME distillation + MI fine-tune,MI_test,student_EEG_only,shoulder_Vy,-0.03357227150241124,1.009713053703308,0.7987185716629028
+mock,Baseline 4: ME distillation + MI fine-tune,MI_test,student_EEG_only,shoulder_Vz,0.04271965697636552,0.9981560707092285,0.7934987545013428
+mock,Baseline 4: ME distillation + MI fine-tune,MI_test,student_EEG_only,elbow_Vx,0.04412907437961665,0.9759112596511841,0.7829943299293518
+mock,Baseline 4: ME distillation + MI fine-tune,MI_test,student_EEG_only,elbow_Vy,-0.02077160142148071,1.00722348690033,0.796499490737915
+mock,Baseline 4: ME distillation + MI fine-tune,MI_test,student_EEG_only,elbow_Vz,0.01492655409041999,1.02382230758667,0.8086721897125244
+mock,Baseline 4: ME distillation + MI fine-tune,MI_test,student_EEG_only,wrist_Vx,-0.006640024735361984,1.01452910900116,0.8120266795158386
+mock,Baseline 4: ME distillation + MI fine-tune,MI_test,student_EEG_only,wrist_Vy,-0.07247314033536248,1.004812955856323,0.8013392686843872
+mock,Baseline 4: ME distillation + MI fine-tune,MI_test,student_EEG_only,wrist_Vz,0.01199399386398839,1.006219267845154,0.8071370124816895
+mock,Baseline 4: ME distillation + MI fine-tune,ME_test_after_MI_finetune,student_EEG_only,shoulder_Vx,-0.002848052242170005,1.016256928443909,0.8066591024398804
+mock,Baseline 4: ME distillation + MI fine-tune,ME_test_after_MI_finetune,student_EEG_only,shoulder_Vy,-0.008156111476878199,0.9866548180580139,0.7914683818817139
+mock,Baseline 4: ME distillation + MI fine-tune,ME_test_after_MI_finetune,student_EEG_only,shoulder_Vz,-0.0308560085890486,0.993806779384613,0.7884088754653931
+mock,Baseline 4: ME distillation + MI fine-tune,ME_test_after_MI_finetune,student_EEG_only,elbow_Vx,-0.03000594117094038,1.032997369766235,0.8278886079788208
+mock,Baseline 4: ME distillation + MI fine-tune,ME_test_after_MI_finetune,student_EEG_only,elbow_Vy,-0.01269301509180362,1.021432399749756,0.8202059864997864
+mock,Baseline 4: ME distillation + MI fine-tune,ME_test_after_MI_finetune,student_EEG_only,elbow_Vz,-0.02365070563235864,0.9679800271987915,0.7572692632675171
+mock,Baseline 4: ME distillation + MI fine-tune,ME_test_after_MI_finetune,student_EEG_only,wrist_Vx,0.02826321018535638,1.009351134300232,0.7937406301498413
+mock,Baseline 4: ME distillation + MI fine-tune,ME_test_after_MI_finetune,student_EEG_only,wrist_Vy,-0.002340128470178479,0.9898155331611633,0.7901093363761902
+mock,Baseline 4: ME distillation + MI fine-tune,ME_test_after_MI_finetune,student_EEG_only,wrist_Vz,-0.04707497033051453,1.008358836174011,0.7993517518043518
+mock,Baseline 5: Full model,ME_test_after_pretrain,teacher_lag_EEG_IMU,shoulder_Vx,-0.04834622599564239,1.012734174728394,0.8075564503669739
+mock,Baseline 5: Full model,ME_test_after_pretrain,teacher_lag_EEG_IMU,shoulder_Vy,0.016685203956547,0.9847822785377502,0.7893831729888916
+mock,Baseline 5: Full model,ME_test_after_pretrain,teacher_lag_EEG_IMU,shoulder_Vz,0.01057328307987991,0.9937992095947266,0.7902541160583496
+mock,Baseline 5: Full model,ME_test_after_pretrain,teacher_lag_EEG_IMU,elbow_Vx,-0.002125623430867337,1.052432894706726,0.8446648716926575
+mock,Baseline 5: Full model,ME_test_after_pretrain,teacher_lag_EEG_IMU,elbow_Vy,0.02532563559958697,1.022682189941406,0.822946310043335
+mock,Baseline 5: Full model,ME_test_after_pretrain,teacher_lag_EEG_IMU,elbow_Vz,0.02503283214764705,0.9664236307144165,0.7558371424674988
+mock,Baseline 5: Full model,ME_test_after_pretrain,teacher_lag_EEG_IMU,wrist_Vx,0.009181312218601965,1.009952664375305,0.7965959906578064
+mock,Baseline 5: Full model,ME_test_after_pretrain,teacher_lag_EEG_IMU,wrist_Vy,0.04594971905255172,0.9877572059631348,0.7882661819458008
+mock,Baseline 5: Full model,ME_test_after_pretrain,teacher_lag_EEG_IMU,wrist_Vz,0.05204736360639671,1.005459666252136,0.7957292795181274
+mock,Baseline 5: Full model,ME_test_after_pretrain,student_EEG_only,shoulder_Vx,0.05932538067634194,1.008396148681641,0.8043623566627502
+mock,Baseline 5: Full model,ME_test_after_pretrain,student_EEG_only,shoulder_Vy,0.03418342887681895,0.9823176860809326,0.7865987420082092
+mock,Baseline 5: Full model,ME_test_after_pretrain,student_EEG_only,shoulder_Vz,-0.008879560392330378,0.9939109683036804,0.7898092865943909
+mock,Baseline 5: Full model,ME_test_after_pretrain,student_EEG_only,elbow_Vx,0.01691116877305386,1.027502298355103,0.8256354928016663
+mock,Baseline 5: Full model,ME_test_after_pretrain,student_EEG_only,elbow_Vy,-0.003374414099423234,1.02370822429657,0.8204850554466248
+mock,Baseline 5: Full model,ME_test_after_pretrain,student_EEG_only,elbow_Vz,0.05141439363848915,0.9741708636283875,0.7640488147735596
+mock,Baseline 5: Full model,ME_test_after_pretrain,student_EEG_only,wrist_Vx,-0.007826361820548706,1.017722129821777,0.8006939888000488
+mock,Baseline 5: Full model,ME_test_after_pretrain,student_EEG_only,wrist_Vy,0.0233794166215621,0.9892372488975525,0.7894298434257507
+mock,Baseline 5: Full model,ME_test_after_pretrain,student_EEG_only,wrist_Vz,-0.0112481577224594,1.010212659835815,0.798112690448761
+mock,Baseline 5: Full model,MI_test,student_EEG_only,shoulder_Vx,0.001048013153834857,0.9974562525749207,0.796868622303009
+mock,Baseline 5: Full model,MI_test,student_EEG_only,shoulder_Vy,-0.02541676369989776,1.00935959815979,0.7973398566246033
+mock,Baseline 5: Full model,MI_test,student_EEG_only,shoulder_Vz,0.03210587125611404,0.9980579614639282,0.7946310639381409
+mock,Baseline 5: Full model,MI_test,student_EEG_only,elbow_Vx,-0.0298863316109687,0.9791011214256287,0.785950243473053
+mock,Baseline 5: Full model,MI_test,student_EEG_only,elbow_Vy,0.01627998452500616,1.008081793785095,0.7964600920677185
+mock,Baseline 5: Full model,MI_test,student_EEG_only,elbow_Vz,-0.06571708677087743,1.036789774894714,0.8201721906661987
+mock,Baseline 5: Full model,MI_test,student_EEG_only,wrist_Vx,-0.01373212174976124,1.024282932281494,0.8183578848838806
+mock,Baseline 5: Full model,MI_test,student_EEG_only,wrist_Vy,-0.003045625987358114,1.001328229904175,0.7973051071166992
+mock,Baseline 5: Full model,MI_test,student_EEG_only,wrist_Vz,0.04536764551395962,1.008726954460144,0.8083719611167908
+mock,Baseline 5: Full model,ME_test_after_MI_finetune,student_EEG_only,shoulder_Vx,0.05928483750575294,1.008387446403503,0.8043516278266907
+mock,Baseline 5: Full model,ME_test_after_MI_finetune,student_EEG_only,shoulder_Vy,0.0273261415102776,0.9831272959709167,0.7872859239578247
+mock,Baseline 5: Full model,ME_test_after_MI_finetune,student_EEG_only,shoulder_Vz,-0.006399544087687985,0.9942181706428528,0.7897130846977234
+mock,Baseline 5: Full model,ME_test_after_MI_finetune,student_EEG_only,elbow_Vx,0.002642313117993192,1.031190037727356,0.829332709312439
+mock,Baseline 5: Full model,ME_test_after_MI_finetune,student_EEG_only,elbow_Vy,-0.002272286000818801,1.023043274879456,0.8201134204864502
+mock,Baseline 5: Full model,ME_test_after_MI_finetune,student_EEG_only,elbow_Vz,0.05040371855877908,0.9740192294120789,0.764031708240509
+mock,Baseline 5: Full model,ME_test_after_MI_finetune,student_EEG_only,wrist_Vx,-0.004126590324824072,1.017654418945312,0.8007302284240723
+mock,Baseline 5: Full model,ME_test_after_MI_finetune,student_EEG_only,wrist_Vy,0.009692834318240903,0.9897860288619995,0.7896561622619629
+mock,Baseline 5: Full model,ME_test_after_MI_finetune,student_EEG_only,wrist_Vz,-0.007620318545992644,1.01118266582489,0.7987322211265564
+mock,Baseline 6: Bidirectional cross-modal MHA fusion,ME_test_after_pretrain,EEG_IMU_BiCMHA_fusion,shoulder_Vx,-0.003614523620375116,1.027753829956055,0.8199617862701416
+mock,Baseline 6: Bidirectional cross-modal MHA fusion,ME_test_after_pretrain,EEG_IMU_BiCMHA_fusion,shoulder_Vy,-0.01872092487422369,1.00375497341156,0.808570384979248
+mock,Baseline 6: Bidirectional cross-modal MHA fusion,ME_test_after_pretrain,EEG_IMU_BiCMHA_fusion,shoulder_Vz,-0.01373827221730905,1.033803462982178,0.8184674382209778
+mock,Baseline 6: Bidirectional cross-modal MHA fusion,ME_test_after_pretrain,EEG_IMU_BiCMHA_fusion,elbow_Vx,0.007170194267370531,1.034162282943726,0.8253331184387207
+mock,Baseline 6: Bidirectional cross-modal MHA fusion,ME_test_after_pretrain,EEG_IMU_BiCMHA_fusion,elbow_Vy,0.001101771206994572,1.04052734375,0.8394230008125305
+mock,Baseline 6: Bidirectional cross-modal MHA fusion,ME_test_after_pretrain,EEG_IMU_BiCMHA_fusion,elbow_Vz,0.0164354475051014,1.015548467636108,0.8004758358001709
+mock,Baseline 6: Bidirectional cross-modal MHA fusion,ME_test_after_pretrain,EEG_IMU_BiCMHA_fusion,wrist_Vx,0.01837683160891045,1.017757892608643,0.7990145087242126
+mock,Baseline 6: Bidirectional cross-modal MHA fusion,ME_test_after_pretrain,EEG_IMU_BiCMHA_fusion,wrist_Vy,0.0254787167229732,0.9920549392700195,0.7884566187858582
+mock,Baseline 6: Bidirectional cross-modal MHA fusion,ME_test_after_pretrain,EEG_IMU_BiCMHA_fusion,wrist_Vz,0.01622959783006251,1.01789379119873,0.8099756836891174
+mock,Baseline 6: Bidirectional cross-modal MHA fusion,MI_test,EEG_zeroIMU_BiCMHA_fusion,shoulder_Vx,-0.01933555046513724,1.001142740249634,0.7998601198196411
+mock,Baseline 6: Bidirectional cross-modal MHA fusion,MI_test,EEG_zeroIMU_BiCMHA_fusion,shoulder_Vy,-0.02737191144218003,1.016803503036499,0.8061114549636841
+mock,Baseline 6: Bidirectional cross-modal MHA fusion,MI_test,EEG_zeroIMU_BiCMHA_fusion,shoulder_Vz,-0.01123549129877192,1.026594996452332,0.8212916851043701
+mock,Baseline 6: Bidirectional cross-modal MHA fusion,MI_test,EEG_zeroIMU_BiCMHA_fusion,elbow_Vx,0.03981140783919632,0.9789592027664185,0.7837606072425842
+mock,Baseline 6: Bidirectional cross-modal MHA fusion,MI_test,EEG_zeroIMU_BiCMHA_fusion,elbow_Vy,-0.08477849355069159,1.01440167427063,0.802756667137146
+mock,Baseline 6: Bidirectional cross-modal MHA fusion,MI_test,EEG_zeroIMU_BiCMHA_fusion,elbow_Vz,0.01304601552864272,1.07152247428894,0.8537476658821106
+mock,Baseline 6: Bidirectional cross-modal MHA fusion,MI_test,EEG_zeroIMU_BiCMHA_fusion,wrist_Vx,-0.03709063242127317,1.022664070129395,0.8140679001808167
+mock,Baseline 6: Bidirectional cross-modal MHA fusion,MI_test,EEG_zeroIMU_BiCMHA_fusion,wrist_Vy,0.02771305297045029,1.000128746032715,0.7968431711196899
+mock,Baseline 6: Bidirectional cross-modal MHA fusion,MI_test,EEG_zeroIMU_BiCMHA_fusion,wrist_Vz,-0.01596346614977181,1.022933602333069,0.8192910552024841
+mock,Baseline 6: Bidirectional cross-modal MHA fusion,ME_test_after_MI_finetune_zeroIMU,EEG_zeroIMU_BiCMHA_fusion,shoulder_Vx,-0.04467317901085602,1.015974998474121,0.8115296959877014
+mock,Baseline 6: Bidirectional cross-modal MHA fusion,ME_test_after_MI_finetune_zeroIMU,EEG_zeroIMU_BiCMHA_fusion,shoulder_Vy,-0.01623105311514922,0.9949545860290527,0.7993655800819397
+mock,Baseline 6: Bidirectional cross-modal MHA fusion,ME_test_after_MI_finetune_zeroIMU,EEG_zeroIMU_BiCMHA_fusion,shoulder_Vz,-0.02479125707769809,1.032010197639465,0.8152533769607544
+mock,Baseline 6: Bidirectional cross-modal MHA fusion,ME_test_after_MI_finetune_zeroIMU,EEG_zeroIMU_BiCMHA_fusion,elbow_Vx,0.004063124132814702,1.022804141044617,0.8197778463363647
+mock,Baseline 6: Bidirectional cross-modal MHA fusion,ME_test_after_MI_finetune_zeroIMU,EEG_zeroIMU_BiCMHA_fusion,elbow_Vy,0.004928513861959712,1.027583718299866,0.8281459212303162
+mock,Baseline 6: Bidirectional cross-modal MHA fusion,ME_test_after_MI_finetune_zeroIMU,EEG_zeroIMU_BiCMHA_fusion,elbow_Vz,0.002121319842517835,1.01962685585022,0.805176317691803
+mock,Baseline 6: Bidirectional cross-modal MHA fusion,ME_test_after_MI_finetune_zeroIMU,EEG_zeroIMU_BiCMHA_fusion,wrist_Vx,0.02713056698773334,1.012951254844666,0.7942728400230408
+mock,Baseline 6: Bidirectional cross-modal MHA fusion,ME_test_after_MI_finetune_zeroIMU,EEG_zeroIMU_BiCMHA_fusion,wrist_Vy,0.02118123931991663,0.9890268445014954,0.7898522019386292
+mock,Baseline 6: Bidirectional cross-modal MHA fusion,ME_test_after_MI_finetune_zeroIMU,EEG_zeroIMU_BiCMHA_fusion,wrist_Vz,0.01333530556489742,1.022646188735962,0.8160943984985352
+mock,Baseline 7: Normal MHA fusion,ME_test_after_pretrain,EEG_IMU_NormalMHA_fusion,shoulder_Vx,-0.04506028360560264,1.015120983123779,0.8063622117042542
+mock,Baseline 7: Normal MHA fusion,ME_test_after_pretrain,EEG_IMU_NormalMHA_fusion,shoulder_Vy,-0.03874392267054792,0.9876136183738708,0.7917353510856628
+mock,Baseline 7: Normal MHA fusion,ME_test_after_pretrain,EEG_IMU_NormalMHA_fusion,shoulder_Vz,-0.02289884259600027,0.9992944002151489,0.7927331924438477
+mock,Baseline 7: Normal MHA fusion,ME_test_after_pretrain,EEG_IMU_NormalMHA_fusion,elbow_Vx,0.01784107756433628,1.024438261985779,0.8227198719978333
+mock,Baseline 7: Normal MHA fusion,ME_test_after_pretrain,EEG_IMU_NormalMHA_fusion,elbow_Vy,-0.01160823142983343,1.022186279296875,0.8231342434883118
+mock,Baseline 7: Normal MHA fusion,ME_test_after_pretrain,EEG_IMU_NormalMHA_fusion,elbow_Vz,-0.04518363279808961,0.9894287586212158,0.7756829857826233
+mock,Baseline 7: Normal MHA fusion,ME_test_after_pretrain,EEG_IMU_NormalMHA_fusion,wrist_Vx,0.007935369836132317,1.011456966400146,0.7975565791130066
+mock,Baseline 7: Normal MHA fusion,ME_test_after_pretrain,EEG_IMU_NormalMHA_fusion,wrist_Vy,0.05541218340897738,0.9936041235923767,0.7948130369186401
+mock,Baseline 7: Normal MHA fusion,ME_test_after_pretrain,EEG_IMU_NormalMHA_fusion,wrist_Vz,-0.01778576302110165,1.021677732467651,0.8058626651763916
+mock,Baseline 7: Normal MHA fusion,MI_test,EEG_zeroIMU_NormalMHA_fusion,shoulder_Vx,-0.01908437521276438,0.997829794883728,0.7971418499946594
+mock,Baseline 7: Normal MHA fusion,MI_test,EEG_zeroIMU_NormalMHA_fusion,shoulder_Vy,-0.06098271345382431,1.011318683624268,0.7991464138031006
+mock,Baseline 7: Normal MHA fusion,MI_test,EEG_zeroIMU_NormalMHA_fusion,shoulder_Vz,-0.06501437126858108,1.008843660354614,0.804338812828064
+mock,Baseline 7: Normal MHA fusion,MI_test,EEG_zeroIMU_NormalMHA_fusion,elbow_Vx,0.04414329462708801,0.9738255739212036,0.7819533944129944
+mock,Baseline 7: Normal MHA fusion,MI_test,EEG_zeroIMU_NormalMHA_fusion,elbow_Vy,-0.001546183855272936,1.006163477897644,0.7945815324783325
+mock,Baseline 7: Normal MHA fusion,MI_test,EEG_zeroIMU_NormalMHA_fusion,elbow_Vz,-0.04196470095204642,1.046928644180298,0.8313022255897522
+mock,Baseline 7: Normal MHA fusion,MI_test,EEG_zeroIMU_NormalMHA_fusion,wrist_Vx,-0.01960748390311141,1.016014337539673,0.8143082857131958
+mock,Baseline 7: Normal MHA fusion,MI_test,EEG_zeroIMU_NormalMHA_fusion,wrist_Vy,-0.03722831372028765,1.00592315196991,0.8017555475234985
+mock,Baseline 7: Normal MHA fusion,MI_test,EEG_zeroIMU_NormalMHA_fusion,wrist_Vz,0.0159727183519766,1.024224758148193,0.8205136060714722
+mock,Baseline 7: Normal MHA fusion,ME_test_after_MI_finetune_zeroIMU,EEG_zeroIMU_NormalMHA_fusion,shoulder_Vx,-0.02313243997285777,1.011924624443054,0.8061378598213196
+mock,Baseline 7: Normal MHA fusion,ME_test_after_MI_finetune_zeroIMU,EEG_zeroIMU_NormalMHA_fusion,shoulder_Vy,-0.03900539889775427,0.9870134592056274,0.7923066020011902
+mock,Baseline 7: Normal MHA fusion,ME_test_after_MI_finetune_zeroIMU,EEG_zeroIMU_NormalMHA_fusion,shoulder_Vz,-0.004177996370250145,1.003699898719788,0.7962775230407715
+mock,Baseline 7: Normal MHA fusion,ME_test_after_MI_finetune_zeroIMU,EEG_zeroIMU_NormalMHA_fusion,elbow_Vx,0.04268356065973315,1.025000333786011,0.8230300545692444
+mock,Baseline 7: Normal MHA fusion,ME_test_after_MI_finetune_zeroIMU,EEG_zeroIMU_NormalMHA_fusion,elbow_Vy,-0.002716574918946987,1.021791219711304,0.8203349113464355
+mock,Baseline 7: Normal MHA fusion,ME_test_after_MI_finetune_zeroIMU,EEG_zeroIMU_NormalMHA_fusion,elbow_Vz,-0.03753926205030809,0.9921463131904602,0.7789034247398376
+mock,Baseline 7: Normal MHA fusion,ME_test_after_MI_finetune_zeroIMU,EEG_zeroIMU_NormalMHA_fusion,wrist_Vx,0.01030759587769507,1.010865449905396,0.7959303259849548
+mock,Baseline 7: Normal MHA fusion,ME_test_after_MI_finetune_zeroIMU,EEG_zeroIMU_NormalMHA_fusion,wrist_Vy,0.05260502230881606,0.9912044405937195,0.7928791642189026
+mock,Baseline 7: Normal MHA fusion,ME_test_after_MI_finetune_zeroIMU,EEG_zeroIMU_NormalMHA_fusion,wrist_Vz,-0.02033475566638836,1.026059627532959,0.8080604672431946
