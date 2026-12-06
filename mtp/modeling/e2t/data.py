@@ -12,7 +12,7 @@ from sklearn.model_selection import StratifiedKFold, train_test_split
 import torch
 from torch.utils.data import DataLoader, Dataset
 
-from mtp.config import EEG_FS, TARGET_LEN, TRAJ_FS
+from mtp.config import EEG_FS, TARGET_LEN, TARGET_STREAMS, TRAJ_FS
 from mtp.dataset import (
     build_target_sequence,
     find_data_file,
@@ -53,6 +53,17 @@ class ConditionData:
     imu_scaled: np.ndarray | None = None
 
 
+def build_e2t_targets(cfg, traj, labels):
+    """Return the selected target columns, trial class indices and ordered axis names."""
+    # The joint-pair presets are subsets of all_xyz in the shared target builder.
+    stream = cfg.target_stream if cfg.target_stream in TARGET_STREAMS else "all_xyz"
+    y, ids, names = build_target_sequence(traj, stream, labels)
+    axes = cfg.output_axes
+    if axes != names:
+        y = np.ascontiguousarray(y[..., [names.index(axis) for axis in axes]])
+    return y, ids, axes
+
+
 def load_condition(cfg, subject, condition) -> ConditionData:
     """Load one condition of one subject and build the model input.
 
@@ -78,7 +89,7 @@ def load_condition(cfg, subject, condition) -> ConditionData:
     labels = load_labels_clean(paths["labels"], condition)
     if len(labels) != len(eeg):
         raise ValueError(f"{subject} {condition}: EEG and labels mismatch")
-    y, ids, names = build_target_sequence(traj, cfg.target_stream, labels)
+    y, ids, names = build_e2t_targets(cfg, traj, labels)
     if len(y) != len(eeg):
         raise ValueError(f"{subject} {condition}: targets and EEG mismatch")
     imu = None

@@ -124,7 +124,14 @@ Results go to `reports/e2t_kd/` (change it with `--results-dir`):
 - `fold_<k>/*_all_subjects.csv`: the tables of all finished subjects in that fold
 - `*_all_folds.csv` and `*_mean_std_by_subject.csv`: all folds, and the mean and SD over folds per subject and model
 
-The results slides used all 15 outputs (`--target-stream all_kin`); the default is the 9 joint velocities. With `all_kin` the teacher gets the 6 IMU signals as input and must also predict them, so its scores are not a fair comparison with the students.
+The default target preset, `all_xyz`, predicts all 9 joint velocities. Choose `shoulder`, `elbow`, or `wrist` for one joint, or `shoulder_elbow`, `shoulder_wrist`, or `elbow_wrist` for a pair. Use `imu` for the 6 IMU signals or `all_kin` for all 15 outputs, as used in the results slides. The teacher also receives the IMU signals as input, which can inflate its scores on selected IMU targets.
+
+Use `--target-axes` to select exact axes from the preset in the order you want. The order is recorded in the run configuration, checkpoints, and prediction files. Metrics and plots use the selected axes. Give each distinct axis selection its own `--results-dir` so all folds in a report use the same outputs.
+
+```bash
+python -m mtp.modeling.train_e2t --subject s013 --folds 0 --target-stream elbow_wrist --results-dir reports/e2t_elbow_wrist
+python -m mtp.modeling.train_e2t --subject s013 --folds 0 --target-axes wrist_Vz elbow_Vx --results-dir reports/e2t_two_axes
+```
 
 To summarize a run as in the results slides:
 

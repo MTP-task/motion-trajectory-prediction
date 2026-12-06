@@ -109,7 +109,12 @@ class WandbTracker:
                 job_type=cfg.target_stream,
                 name=f"{subject}-fold{fold}",
                 tags=[cfg.target_stream, f"fold{fold}"],
-                config={**config, "subject": subject, "fold": fold},
+                config={
+                    **config,
+                    "output_axes": cfg.output_axes,
+                    "subject": subject,
+                    "fold": fold,
+                },
                 dir=str(cfg.results_dir),
                 mode=mode,
             )

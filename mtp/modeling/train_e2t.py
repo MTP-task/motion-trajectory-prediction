@@ -3,6 +3,7 @@
 Examples, run from the repository root:
 
     python -m mtp.modeling.train_e2t --subject s013 --folds 0
+    python -m mtp.modeling.train_e2t --subject s013 --target-stream elbow_wrist --target-axes wrist_Vz elbow_Vx --results-dir reports/e2t_two_axes
     python -m mtp.modeling.train_e2t --subject all --skip-existing
     python -m mtp.modeling.train_e2t --subject s008 s009 --me-epochs 80 --mi-epochs 80
 
@@ -44,7 +45,12 @@ from mtp.dataset import list_subjects
 from mtp.modeling.e2t import data as e2t_data
 from mtp.modeling.e2t.losses import KD_MODES
 from mtp.modeling.e2t.models import E2TStudent, E2TTeacher
-from mtp.modeling.e2t.results import SubjectResults, aggregate_all_folds, aggregate_fold
+from mtp.modeling.e2t.results import (
+    SubjectResults,
+    aggregate_all_folds,
+    aggregate_fold,
+    check_output_axes,
+)
 from mtp.modeling.e2t.tracking import WandbTracker
 from mtp.modeling.e2t.training import train
 from mtp.modeling.experiment import resolve_device
@@ -163,6 +169,7 @@ def run_subject(cfg, subject, fold, fold_dir, device, tracker=None):
     meta = {
         "fold": fold,
         "n_folds": cfg.n_folds,
+        "target_stream": cfg.target_stream,
         "output_axes": me.names,
         "target_len": target_len,
         **scaling,
@@ -322,6 +329,8 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         cfg = config_from_args(args, config_cls=E2TConfig)
+        output_axes = cfg.output_axes
+        check_output_axes(cfg.results_dir, output_axes)
     except (ValueError, TypeError) as err:
         parser.error(str(err))
 
@@ -336,19 +345,20 @@ def main(argv=None):
     root.mkdir(parents=True, exist_ok=True)
     if cfg.wandb:
         log.info("Logging each subject and fold to wandb")
-    if cfg.target_stream == "all_kin":
+    if any(axis.startswith("IMU_") for axis in output_axes):
         log.warning(
-            "all_kin uses the six IMU signals as BOTH teacher input and target outputs. "
-            "For fair privileged-learning comparisons, use --target-stream all_xyz."
+            "The selected IMU axes are both teacher inputs and target outputs, "
+            "which can inflate the teacher's scores on these axes."
         )
     log.info(
-        "Device=%s Output=%s Subjects=%s Folds=%s of %d Target=%s Mode=%s",
+        "Device=%s Output=%s Subjects=%s Folds=%s of %d Target=%s Axes=%s Mode=%s",
         device,
         root,
         subjects,
         cfg.fold_ids,
         cfg.n_folds,
         cfg.target_stream,
+        output_axes,
         "whole" if cfg.whole_epochs else "sliding",
     )
 

@@ -76,6 +76,13 @@ TARGET_STREAMS = {
     "all_kin": ["shoulder", "elbow", "wrist", "imu"],
 }
 
+E2T_TARGET_STREAMS = {
+    **TARGET_STREAMS,
+    "elbow_wrist": ["elbow", "wrist"],
+    "shoulder_elbow": ["shoulder", "elbow"],
+    "shoulder_wrist": ["shoulder", "wrist"],
+}
+
 LABEL_TO_TARGET_ID = {101: 0, 102: 1, 103: 2, 104: 3}
 N_TARGETS = len(LABEL_TO_TARGET_ID)
 
@@ -291,9 +298,11 @@ class E2TConfig:
         Folder with the step 3 output files.
     results_dir : Path
         Folder for the results: one subfolder per fold, and in it one per subject.
-    target_stream : {"all_xyz", "all_kin"}
-        "all_xyz" predicts the 9 joint velocities. "all_kin" adds the 6 IMU signals,
-        which the teacher also gets as input, so the teacher can copy them.
+    target_stream : str
+        Output preset from `E2T_TARGET_STREAMS`. "all_xyz" predicts the 9 joint
+        velocities. "all_kin" adds the 6 IMU signals, which the teacher also gets as input.
+    target_axes : list of str
+        Exact axes from the preset, in output order. Empty uses the whole preset.
     seed : int
         Random seed. Each training stage reseeds from it.
     n_folds : int
@@ -361,7 +370,7 @@ class E2TConfig:
 
     data_dir: Path = PROJ_ROOT / "data" / "processed"
     results_dir: Path = PROJ_ROOT / "reports" / "e2t_kd"
-    target_stream: str = field(default="all_xyz", metadata={"choices": ("all_xyz", "all_kin")})
+    target_stream: str = field(default="all_xyz", metadata={"choices": E2T_TARGET_STREAMS})
     seed: int = 42
     n_folds: int = 5
     folds: list[int] = field(default_factory=list)
@@ -406,12 +415,25 @@ class E2TConfig:
     wandb: bool = False
     torch_threads: int = 0
     device: str = "auto"
+    target_axes: list[str] = field(
+        default_factory=list,
+        metadata={"help": "ordered axes (e.g. elbow_Vx wrist_Vz). Default is the whole stream."},
+    )
 
     def __post_init__(self):
         """Check the settings and turn the folder settings into `Path` objects."""
         self.data_dir = Path(self.data_dir)
         self.results_dir = Path(self.results_dir)
         _check_choices(self)
+        if len(set(self.target_axes)) != len(self.target_axes):
+            raise ValueError(f"Duplicate target axes: {self.target_axes}")
+        available = self._stream_axes()
+        unknown = [axis for axis in self.target_axes if axis not in available]
+        if unknown:
+            raise ValueError(
+                f"Unknown axes {unknown} for --target-stream {self.target_stream}; "
+                f"available axes: {available}"
+            )
         _check_at_least(self, 1, "model_dim", "heads", "layers", "sinc_filters", "sinc_kernel")
         if self.model_dim % self.heads:
             raise ValueError(f"model_dim ({self.model_dim}) must be divisible by heads")
@@ -434,6 +456,18 @@ class E2TConfig:
             "task_corr_weight",
             "new_task_corr_weight",
         )
+
+    def _stream_axes(self) -> list[str]:
+        return [
+            axis
+            for part in E2T_TARGET_STREAMS[self.target_stream]
+            for axis in TRAJECTORY_STREAMS[part][1]
+        ]
+
+    @property
+    def output_axes(self) -> list[str]:
+        """Return the selected axes in model output order."""
+        return list(self.target_axes) or self._stream_axes()
 
     @property
     def fold_ids(self) -> list[int]:
@@ -462,7 +496,7 @@ def add_config_arguments(parser: argparse.ArgumentParser, skip=("subject",), con
         if f.name in skip:
             continue
         flag = "--" + f.name.replace("_", "-")
-        help_text = f"default: {getattr(defaults, f.name)}"
+        help_text = f.metadata.get("help", f"default: {getattr(defaults, f.name)}")
         choices = f.metadata.get("choices")
         if f.type is bool:
             parser.add_argument(flag, action=argparse.BooleanOptionalAction, help=help_text)
