@@ -299,10 +299,11 @@ class E2TConfig:
     results_dir : Path
         Folder for the results: one subfolder per fold, and in it one per subject.
     target_stream : str
-        Output preset from `E2T_TARGET_STREAMS`. "all_xyz" predicts the 9 joint
-        velocities. "all_kin" adds the 6 IMU signals, which the teacher also gets as input.
+        What to predict, a key of `E2T_TARGET_STREAMS`. "all_xyz" predicts the 9 joint
+        velocities. "all_kin" adds the 6 IMU signals, which the teacher also gets as
+        input, so it can copy them.
     target_axes : list of str
-        Exact axes from the preset, in output order. Empty uses the whole preset.
+        Axes of `target_stream` to predict, in this order. Empty predicts all of them.
     seed : int
         Random seed. Each training stage reseeds from it.
     n_folds : int
@@ -371,6 +372,13 @@ class E2TConfig:
     data_dir: Path = PROJ_ROOT / "data" / "processed"
     results_dir: Path = PROJ_ROOT / "reports" / "e2t_kd"
     target_stream: str = field(default="all_xyz", metadata={"choices": E2T_TARGET_STREAMS})
+    target_axes: list[str] = field(
+        default_factory=list,
+        metadata={
+            "help": "axes to predict, in this order (e.g. wrist_Vz elbow_Vx); "
+            "default: all axes of --target-stream"
+        },
+    )
     seed: int = 42
     n_folds: int = 5
     folds: list[int] = field(default_factory=list)
@@ -415,10 +423,6 @@ class E2TConfig:
     wandb: bool = False
     torch_threads: int = 0
     device: str = "auto"
-    target_axes: list[str] = field(
-        default_factory=list,
-        metadata={"help": "ordered axes (e.g. elbow_Vx wrist_Vz). Default is the whole stream."},
-    )
 
     def __post_init__(self):
         """Check the settings and turn the folder settings into `Path` objects."""

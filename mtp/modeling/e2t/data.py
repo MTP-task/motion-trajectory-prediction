@@ -55,7 +55,7 @@ class ConditionData:
 
 def build_e2t_targets(cfg, traj, labels):
     """Return the selected target columns, trial class indices and ordered axis names."""
-    # The joint-pair presets are subsets of all_xyz in the shared target builder.
+    # The shared target builder has no joint-pair presets, so build all_xyz and pick from it.
     stream = cfg.target_stream if cfg.target_stream in TARGET_STREAMS else "all_xyz"
     y, ids, names = build_target_sequence(traj, stream, labels)
     axes = cfg.output_axes

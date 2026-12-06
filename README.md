@@ -125,9 +125,9 @@ Results go to `reports/e2t_kd/` (change it with `--results-dir`):
 - `fold_<k>/*_all_subjects.csv`: the tables of all finished subjects in that fold
 - `*_all_folds.csv` and `*_mean_std_by_subject.csv`: all folds, and the mean and SD over folds per subject and model
 
-The default target preset, `all_xyz`, predicts all 9 joint velocities. Choose `shoulder`, `elbow`, or `wrist` for one joint, or `shoulder_elbow`, `shoulder_wrist`, or `elbow_wrist` for a pair. Use `imu` for the 6 IMU signals or `all_kin` for all 15 outputs, as used in the results slides. The teacher also receives the IMU signals as input, which can inflate its scores on selected IMU targets.
+`--target-stream` sets what the models predict. The default, `all_xyz`, is the 9 joint velocities: x, y and z of the shoulder, elbow and wrist. `shoulder`, `elbow` and `wrist` give one joint, and `shoulder_elbow`, `shoulder_wrist` and `elbow_wrist` two. `imu` gives the 6 IMU signals, and `all_kin` all 15 outputs, as in the results slides. The teacher always gets the IMU signals as input, so when they are also outputs it can copy them, and its scores on them are not a fair comparison with the students.
 
-Use `--target-axes` to select exact axes from the preset in the order you want. The order is recorded in the run configuration, checkpoints, and prediction files. Metrics and plots use the selected axes. Give each distinct axis selection its own `--results-dir` so all folds in a report use the same outputs.
+To predict only some of these axes, list them with `--target-axes` in the order you want, for example `--target-axes wrist_Vz elbow_Vx`. A wrong name gives an error that lists the right ones. The tables, plots, predictions and checkpoints then hold only these axes, in this order. One results folder holds one choice of axes: if it already has results for other axes, the command stops and asks for another `--results-dir`.
 
 ```bash
 python -m mtp.modeling.train_e2t --subject s013 --folds 0 --target-stream elbow_wrist --results-dir reports/e2t_elbow_wrist

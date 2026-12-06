@@ -347,8 +347,9 @@ def main(argv=None):
         log.info("Logging each subject and fold to wandb")
     if any(axis.startswith("IMU_") for axis in output_axes):
         log.warning(
-            "The selected IMU axes are both teacher inputs and target outputs, "
-            "which can inflate the teacher's scores on these axes."
+            "The IMU signals are both teacher inputs and outputs, so the teacher can copy "
+            "them and its scores on these axes are not a fair comparison with the students. "
+            "For a fair comparison, leave them out (for example --target-stream all_xyz)."
         )
     log.info(
         "Device=%s Output=%s Subjects=%s Folds=%s of %d Target=%s Axes=%s Mode=%s",
