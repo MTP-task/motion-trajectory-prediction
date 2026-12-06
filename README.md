@@ -72,14 +72,15 @@ Only the teacher ever sees the IMU, and only on ME trials. All students start fr
 
 ### Setup
 
-The requirements match the `torchEEG` Conda environment with Python 3.14 and the CUDA 12.8 build of PyTorch. If you already have that environment, activate it and install the requirements.
+The lab works in a conda environment called `torchEEG` with Python 3.14. To make it:
 
 ```bash
+conda create -n torchEEG python=3.14 -y
 conda activate torchEEG
 python -m pip install -r requirements.txt
 ```
 
-To create the environment first, run `conda create -n torchEEG python=3.14 -y`.
+`requirements.txt` pins every package, because other versions can change the results slightly. It installs the CUDA 12.8 build of PyTorch, which uses an NVIDIA GPU if there is one and the CPU otherwise (on Windows or Linux). In VS Code, new terminals in this folder open in `torchEEG`.
 
 ### Data
 

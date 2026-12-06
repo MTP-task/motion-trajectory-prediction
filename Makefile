@@ -3,6 +3,7 @@
 #################################################################################
 
 PROJECT_NAME = motion-trajectory-prediction
+CONDA_ENV = torchEEG
 PYTHON_VERSION = 3.14
 PYTHON_INTERPRETER = python
 
@@ -56,9 +57,9 @@ test-fast:
 .PHONY: create_environment
 create_environment:
 	
-	conda create --name $(PROJECT_NAME) python=$(PYTHON_VERSION) -y
-	
-	@echo ">>> conda env created. Activate with:\nconda activate $(PROJECT_NAME)"
+	conda create --name $(CONDA_ENV) python=$(PYTHON_VERSION) -y
+
+	@echo ">>> conda env created. Activate with:\nconda activate $(CONDA_ENV)"
 	
 
 
