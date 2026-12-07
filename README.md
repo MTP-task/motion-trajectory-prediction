@@ -84,7 +84,7 @@ python -m pip install -r requirements.txt
 
 ### Data
 
-The recordings are not in this repository. Put the output of step 3 in `data/processed/`, in the subfolders `EEG_data/`, `Kinematics_data/label/` and `Kinematics_data/trajectory/`. If all the files are in one folder instead, as on the lab PC, pass that folder with `--data-dir`.
+The recordings are not in this repository. Put the output of step 3 in `data/processed/`, in the subfolders `EEG_data/`, `Kinematics_data/label/` and `Kinematics_data/trajectory/`. If all the files are in one folder instead, as on the lab PC, pass that folder with `--data-dir`. `references/data_dictionary.md` describes what is in each file.
 
 ### Training
 
@@ -195,7 +195,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the code style and how to work with t
 ├── docs
 ├── models                 <- Trained models
 ├── notebooks              <- Steps 1 to 3
-├── references             <- Protocols, electrode montage, manuals
+├── references             <- data_dictionary.md (the step 3 files) and its two figures; protocols and manuals go here too
 ├── reports                <- Generated results
 │   ├── baseline_results   <- Excel results and logs from step 4
 │   └── figures
