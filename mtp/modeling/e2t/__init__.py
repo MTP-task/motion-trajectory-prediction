@@ -1,7 +1,8 @@
 """E2T knowledge-distillation experiment, run with ``python -m mtp.modeling.train_e2t``.
 
-A port of ``run_e2t_kd_all_subjects_kfold.py`` (with ``e2t_core.py`` and
-``e2t_kd_models.py``) that gives the same numbers:
+The code was developed from our script ``run_e2t_kd_all_subjects_kfold.py`` (with
+``e2t_core.py`` and ``e2t_kd_models.py``) and gives the same results. It has these
+modules:
 
 - `models`: the E2T model (learnable band-pass filters, convolution, Transformer), the
   EEG-only student and the EEG+IMU teacher.

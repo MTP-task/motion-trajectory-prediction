@@ -3,7 +3,7 @@
 Results go to ``<results_dir>/fold_<k>/<subject>/``: ``summary.csv``,
 ``axis_metrics.csv``, ``training_history.csv``, ``run_config.json``,
 ``split_indices.npz``, ``SUCCESS.json`` and the folders ``predictions``,
-``checkpoints`` and ``plots``. Each fold folder and the results folder also get tables
+``checkpoints`` and ``plots``. Each fold folder and the results folder also contain tables
 that combine all finished subjects and folds.
 """
 
@@ -73,7 +73,7 @@ class SubjectResults:
         loader : DataLoader
             The test windows, in trial-major order.
         kind : str
-            Kind of the loader's batches; see `mtp.modeling.e2t.training`.
+            Type of the loader's batches; see `mtp.modeling.e2t.training`.
         task : {"ME", "MI"}
         data : ConditionData
         test_idx : ndarray of int

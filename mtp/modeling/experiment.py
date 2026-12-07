@@ -33,7 +33,7 @@ def set_seed(seed: int = 42):
 def set_deterministic(enabled: bool):
     """Turn PyTorch's deterministic mode on or off.
 
-    Some GPU operations add up numbers in a different order on every run, so GPU
+    Some GPU operations sum values in a different order on every run, so GPU
     training gives slightly different results each time, even with the same seed. In
     deterministic mode, PyTorch only uses operations that always give the same result,
     and raises an error if the model needs one that has no deterministic version.

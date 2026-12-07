@@ -1,4 +1,4 @@
-# The lab's torchEEG conda environment (Python 3.14). Versions are pinned because
+# Our torchEEG conda environment (Python 3.14). Versions are pinned because
 # other versions can change the results slightly; tests/golden/ was made with these.
 # torch is the CUDA 12.8 build from the PyTorch index; it also runs on the CPU.
 --extra-index-url https://download.pytorch.org/whl/cu128

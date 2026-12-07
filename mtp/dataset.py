@@ -1,8 +1,8 @@
 """Load one subject's step 3 outputs and turn them into model inputs, splits and loaders.
 
 Step 3 writes three files per subject and condition (ME or MI): EEG epochs, velocity
-trajectories and target labels. In ``data/processed`` they sit in the subfolders listed
-in `DATA_FILES`; on the lab PC (``D:/MTP_task/model``) all of them sit in one folder.
+trajectories and target labels. In ``data/processed`` they are in the subfolders listed
+in `DATA_FILES`; on the lab PC (``D:/MTP_task/model``) all of them are in one folder.
 Both layouts work.
 
 `prepare_dataset` returns a `PreparedCondition` with a `Split` each for training,
@@ -421,7 +421,7 @@ def _load_condition(cfg, condition, *, with_imu):
 
 
 def _split_trials(cfg, condition, target_ids):
-    """Split the trials with `stratified_split_indices` and log how many each split got."""
+    """Split the trials with `stratified_split_indices` and log the size of each split."""
     split_idx = dict(
         zip(
             SPLITS,

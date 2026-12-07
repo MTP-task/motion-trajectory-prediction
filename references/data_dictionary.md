@@ -12,7 +12,7 @@ For each subject and condition (`ME`: real reaches, motor execution; `MI`: imagi
 | `Kinematics_data/trajectory/trajectory_<subject>_<condition>.npy` | Joint velocities and IMU signals |
 | `Kinematics_data/label/labels_clean_<subject>_<condition>.npy` | The ball of each trial |
 
-The three files of one condition have the same trials in the same order. The code also finds the files when they all sit in one folder, as on the lab PC.
+The three files of one condition have the same trials in the same order. The code also finds the files when they are all in one folder, as on the lab PC.
 
 There are 18 subjects: s008 to s011, s013 to s019, s021 to s026 and s028. There is no s012, s020 or s027. All files together take about 19 GB.
 
@@ -31,7 +31,7 @@ In every file, t = 0 is the trigger (101 to 104) that the task program sends whe
 
 ## Velocities and IMU: `trajectory_<subject>_<condition>.npy`
 
-A Python dict saved with `np.save`. Load it with `np.load(path, allow_pickle=True).item()`. Loading a pickle can run code, so only load files from the lab.
+A Python dict saved with `np.save`. Load it with `np.load(path, allow_pickle=True).item()`. Loading a pickle can run code, so only load files that come from our own pipeline.
 
 | Key | Shape | Unit | What it is |
 |---|---|---|---|
@@ -62,11 +62,11 @@ A Python dict saved with `np.save`. Load it with `np.load(path, allow_pickle=Tru
 
 - The EEG was filtered from 0.1 to 50 Hz, not 0.1 to 40 Hz, and it stays at 512 Hz instead of being down-sampled to 30 Hz.
 - The frequency bands that `mtp` makes are different from the plan's (see the README).
-- In the data shared in November 2026, the MI targets are not the average of the subject's real reaches (see the README's note on the imagined trials).
+- In our current data (November 2026), the MI targets are not the average of the subject's real reaches (see the README's note on the imagined trials).
 
 ## To be added
 
 The following details are known to the team and will be added to this document:
 
 - Which ICA components step 1 removed, and whether any were chosen by hand.
-- How the MI targets were made: that code is not in the repo yet.
+- How the MI targets were made, and the code that made them.

@@ -1,7 +1,7 @@
 """Optional logging of E2T runs to Weights & Biases (wandb.ai), turned on with ``--wandb``.
 
-Each subject and fold becomes one wandb run, named like "s013-fold0" and grouped by the
-results folder, so all runs of one experiment sit together. A run logs every epoch of
+Each subject and fold becomes one wandb run, named for example "s013-fold0" and grouped
+by the results folder, so all runs of one experiment are listed together. A run logs every epoch of
 every training stage (losses and validation r, plotted against that stage's epoch),
 the test scores of each model in its summary, and the result tables at the end.
 

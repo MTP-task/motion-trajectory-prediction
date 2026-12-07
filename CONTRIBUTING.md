@@ -13,8 +13,8 @@ python -m pytest
 ## Code style
 
 - Docstrings follow the [NumPy style](https://numpydoc.readthedocs.io/en/latest/format.html). Put array shapes and units in the `Parameters` and `Returns` sections, for example `eeg : ndarray, shape (n_trials, n_channels, n_samples)`.
-- Every module, class and public function has a docstring. Private helpers (names starting with `_`) only need one when what they do isn't obvious.
-- Keep comments for what the code can't say by itself, usually why something is done in a surprising way. Explanations of what a function does belong in its docstring.
+- Every module, class and public function has a docstring. Private helpers (names starting with `_`) only need one when what they do is not obvious.
+- Keep comments for what the code cannot say by itself, usually why something is done in a surprising way. Explanations of what a function does belong in its docstring.
 - Ruff checks formatting, import order and docstrings, so `ruff check` catches most style problems.
 
 ## When a change alters the results
@@ -28,7 +28,7 @@ python tests/make_golden.py       # baselines
 python tests/make_golden_e2t.py   # E2T experiment
 ```
 
-Keep such changes in their own commit, so the history shows which commit changed the numbers.
+Keep such changes in their own commit, so the history shows which commit changed the results.
 
 ## Settings and data
 
@@ -38,4 +38,4 @@ Never commit data. `data/` is ignored by git, and the recordings are human-subje
 
 ## AI coding assistants
 
-GitHub Copilot reads the rules in `.github/copilot-instructions.md` by itself; `AGENTS.md` and `CLAUDE.md` point other tools to the same rules. Add to that file when an AI tool keeps making the same mistake. The rules lower the risk but don't remove it: read an AI tool's changes before you commit them, as you would your own.
+GitHub Copilot reads the rules in `.github/copilot-instructions.md` by itself; `AGENTS.md` and `CLAUDE.md` point other tools to the same rules. Add to that file when an AI tool repeats the same mistake. The rules lower the risk but do not remove it: read an AI tool's changes before you commit them, as you would your own.

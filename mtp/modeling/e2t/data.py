@@ -1,7 +1,7 @@
 """Data for the E2T experiment: model input, cross-validation splits and sliding windows.
 
 The trials are split first; sliding windows are cut from the trials of each split
-afterwards, so the windows of one trial never end up in two splits.
+afterwards, so the windows of one trial are never in two splits.
 """
 
 from dataclasses import dataclass
@@ -55,7 +55,7 @@ class ConditionData:
 
 def build_e2t_targets(cfg, traj, labels):
     """Return the selected target columns, trial class indices and ordered axis names."""
-    # The shared target builder has no joint-pair presets, so build all_xyz and pick from it.
+    # The shared target builder has no joint-pair presets, so build all_xyz and select from it.
     stream = cfg.target_stream if cfg.target_stream in TARGET_STREAMS else "all_xyz"
     y, ids, names = build_target_sequence(traj, stream, labels)
     axes = cfg.output_axes
@@ -118,7 +118,7 @@ def load_condition(cfg, subject, condition) -> ConditionData:
 def cv_split(target_ids, fold, seed=42, n_splits=5):
     """Split the trials of one condition into training, validation and test sets for a fold.
 
-    Stratified k-fold cross-validation picks the test trials, so each trial is tested in
+    Stratified k-fold cross-validation selects the test trials, so each trial is tested in
     exactly one fold. 15% of the remaining trials, again stratified, form the
     validation set. With 5 folds that is about 68% training, 12% validation and 20% test.
 

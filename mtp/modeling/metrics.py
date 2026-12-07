@@ -89,7 +89,7 @@ def compute_metrics_np(y_true: np.ndarray, y_pred: np.ndarray, dim_names: list[s
 
     For each output dimension, all trials and time steps are pooled before computing the
     Pearson correlation r, the RMSE and the MAE. A dimension that is constant in either
-    array gets r = 0.
+    array is given r = 0.
 
     Parameters
     ----------

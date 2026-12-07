@@ -1,4 +1,4 @@
-"""Summary tables and figures of an E2T run, as in the lab's results slides.
+"""Summary tables and figures of an E2T run, as in our results slides.
 
     python -m mtp.modeling.e2t.report --results-dir D:/MTP_task/results/e2t_kd_kfold_all_kin
 

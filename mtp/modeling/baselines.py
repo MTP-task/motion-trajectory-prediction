@@ -331,7 +331,7 @@ def baseline_5(exp: Experiment):
     """Run Baseline 5, the full model.
 
     Like Baseline 4, but the teacher uses lag-aware fusion, the student's EEG features
-    get a learned per-subject scale and shift, and MI fine-tuning also pulls the
+    receive a learned per-subject scale and shift, and MI fine-tuning also pulls the
     student's features toward ME prototypes of the same target.
     """
     cfg = exp.cfg

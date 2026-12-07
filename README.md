@@ -4,9 +4,9 @@
     <img src="https://img.shields.io/badge/CCDS-Project%20template-328F97?logo=cookiecutter" />
 </a>
 
-This project tries to predict how a person's arm moves from their brain activity.
+This project aims to predict how a person's arm moves from their brain activity.
 
-In the experiment, participants sat at a table with four numbered ping-pong balls in front of them. When a ball's number appeared on screen, they either reached out and picked it up (motor execution, ME) or kept still and only imagined doing so (motor imagery, MI). Throughout, 64-channel EEG was recorded. During real reaches, a Kinect camera tracked the shoulder, elbow and wrist, and two IMUs on the arm measured its rotation. Each subject did about 240 real and 240 imagined reaches.
+In the experiment, participants sat at a table with four numbered ping-pong balls in front of them. When a ball's number appeared on screen, they either reached out and picked it up (motor execution, ME) or kept still and only imagined doing so (motor imagery, MI). Throughout, 64-channel EEG was recorded. During real reaches, a Kinect camera tracked the shoulder, elbow and wrist, and two IMUs on the arm measured its rotation. Each subject performed about 240 real and 240 imagined reaches.
 
 The models take five seconds of EEG, starting at movement onset, and predict the velocity of the shoulder, elbow and wrist in x, y and z, 30 times a second. The main question is whether real reaches, and the IMU signals recorded during them, help a model decode imagined ones.
 
@@ -14,22 +14,22 @@ The models take five seconds of EEG, starting at movement onset, and predict the
 
 ### Preparing the data
 
-The raw recordings go through four steps. The first three are Jupyter notebooks, run one subject at a time; the fourth is the `mtp` package in this repo.
+The raw recordings are processed in four steps. The first three are Jupyter notebooks, run one subject at a time; the fourth is the `mtp` package in this repo.
 
 | Step | Code | What it does |
 |---|---|---|
 | 1 | `notebooks/step1_ICA_Epoch.ipynb` | Filters the EEG (0.1 to 50 Hz, 50 Hz notch), re-references it to two external electrodes, cuts epochs around movement onset and removes artifacts such as eye movements and muscle activity with ICA |
-| 2 | `notebooks/step2_LabelNoiseRemoval.ipynb` | Turns the camera positions into joint velocities, filters them and drops real reaches with jerky movement |
-| 3 | `notebooks/step3_get_epoch_label.ipynb` | Lines up the EEG epochs with the velocities trial by trial and saves both, with the target labels |
+| 2 | `notebooks/step2_LabelNoiseRemoval.ipynb` | Converts the camera positions into joint velocities, filters them and removes real reaches with jerky movement |
+| 3 | `notebooks/step3_get_epoch_label.ipynb` | Aligns the EEG epochs with the velocities trial by trial and saves both, with the target labels |
 | 4 | `python -m mtp.modeling.train` | Builds the model input, trains and tests the baselines, and saves the results |
 
-In step 4, the EEG of each trial (−2 to 7 s around movement onset) is split into six frequency bands: 0.5–1, 1–4, 4–8, 8–13, 13–30 and 30–45 Hz. Each band is filtered over the whole epoch before the 0–5 s window is cut out, so the filter's edge effects stay outside the part the model sees. Each band is then normalized per trial and channel.
+In step 4, the EEG of each trial (−2 to 7 s around movement onset) is split into six frequency bands: 0.5–1, 1–4, 4–8, 8–13, 13–30 and 30–45 Hz. Each band is filtered over the whole epoch before the 0–5 s window is extracted, so the edge effects of the filter fall outside the window that the model uses. Each band is then normalized per trial and channel.
 
-**A note on the imagined trials.** An imagined reach has no movement to measure. Step 2 in this repo gives every imagined trial the same target: the average of that subject's real reaches to the same ball. In the data shared on Google Drive in November 2026, the MI targets differ from trial to trial instead; the EEG, labels and ME targets are unchanged. They are 24 curves per subject, one per ball in each of the 6 MI runs: the session has 6 runs of 40 trials (10 per ball), and within a run every trial of the same ball has the identical target. The curves look like single real reaches, but not ones from the ME trials in this data, so they may come from an earlier ME session. The code that made these MI targets is not in this repo yet. Because the curve changes with the run, a model could also learn the run from slow changes in the EEG over the session, which is not imagery. Either way the MI targets are not measured movements, and a model can score well on MI by recognizing which ball was imagined. Keep this in mind when you compare ME and MI results.
+**A note on the imagined trials.** An imagined reach has no movement to measure, so each MI trial is given a target curve instead. Step 2 in this repo gives every imagined trial the same target: the average of that subject's real reaches to the same ball. In our current data (November 2026), the MI targets are made with a different method. The code of this method will be added to this repo. Each subject has 24 target curves, one per ball in each of the 6 MI runs (40 trials per run, 10 per ball), and the trials of one ball within a run share the same curve. Each curve has the shape of a single real reach, not an average, but it is not one of the ME trials in this data. The EEG, labels and ME targets did not change. Because the curve changes with the run, a model could also learn the run from slow changes in the EEG over the session, which is not imagery. Either way the MI targets are not measured movements, and a model can score well on MI by recognizing which ball was imagined. Keep this in mind when you compare ME and MI results.
 
 ### Models
 
-All deep models share an EEG encoder. It runs temporal convolutions on each frequency band, combines the 64 channels with a spatial convolution, and models the time course with dilated temporal convolutions. Models that also use the IMU have an IMU encoder and a block that fuses the two. During MI there is no IMU signal, so these models get zeros in its place.
+All deep models share an EEG encoder. It runs temporal convolutions on each frequency band, combines the 64 channels with a spatial convolution, and models the time course with dilated temporal convolutions. Models that also use the IMU have an IMU encoder and a block that fuses the two. During MI there is no IMU signal, so these models receive zeros in its place.
 
 Each baseline tests one idea:
 
@@ -48,7 +48,7 @@ Each baseline tests one idea:
 
 ### Training and scoring
 
-Every subject is trained and tested separately. Each subject's trials are split into about 70% for training, 15% for validation and 15% for testing, with the same mix of balls in each part. Training stops when the validation loss stops improving, and the best weights are kept. The loss combines the error in each velocity with how well the shape of the predicted curve follows the real one.
+The models are trained and tested for each subject separately. Each subject's trials are split into about 70% for training, 15% for validation and 15% for testing, with the same proportion of balls in each part. Training stops when the validation loss stops improving, and the best weights are kept. The loss combines the error in each velocity with how well the shape of the predicted curve follows the real one.
 
 The models are scored on the test trials with the Pearson correlation (r), the RMSE and the MAE between predicted and real velocity, for each joint and axis. The main score of each baseline is on the MI test trials.
 
@@ -64,15 +64,15 @@ For every subject it trains:
 | `ME_EEG_only_control` → `B2_ME_EEG_to_MI` | E2T trained on ME, then fine-tuned on MI |
 | `ME_EEG_IMU_teacher` | A teacher that sees EEG and IMU, trained on ME |
 | `ME_KD_feature` → `Feature_KD_to_MI` | An EEG-only student that learns from the labels and from the teacher's predictions and fused features, then fine-tuned on MI |
-| `ME_KD_new` → `New_KD_to_MI` | Like the one above, but it copies the teacher's EEG-only features and also matches the shape of its curves over time (CCC) |
+| `ME_KD_new` → `New_KD_to_MI` | As above, but it copies the teacher's EEG-only features and also matches the shape of its curves over time (CCC) |
 
-Only the teacher ever sees the IMU, and only on ME trials. All students start from the same weights. Instead of one split, the experiment uses 5-fold cross-validation: each trial is tested in exactly one fold, and the results are given as mean and standard deviation over the folds. It is a port of the lab script `run_e2t_kd_all_subjects_kfold.py` and gives the same numbers.
+Only the teacher ever sees the IMU, and only on ME trials. All students start from the same weights. Instead of one split, the experiment uses 5-fold cross-validation: each trial is tested in exactly one fold, and the results are given as mean and standard deviation over the folds. The code was developed from our script `run_e2t_kd_all_subjects_kfold.py`, and it gives the same results.
 
-## Running it
+## Usage
 
 ### Setup
 
-The lab works in a conda environment called `torchEEG` with Python 3.14. To make it:
+We use a conda environment named `torchEEG`, with Python 3.14. To create it:
 
 ```bash
 conda create -n torchEEG python=3.14 -y
@@ -93,7 +93,7 @@ From the repository root:
 ```bash
 python -m mtp.modeling.train                                 # subject s026, the default baselines
 python -m mtp.modeling.train --subject s008 s009 --baselines 3 6 7
-python -m mtp.modeling.train --subject all --skip-existing   # every subject; skips finished ones
+python -m mtp.modeling.train --subject all --skip-existing   # every subject; skips finished subjects
 python -m mtp.modeling.train --data-dir D:/MTP_task/model    # all files in one folder
 ```
 
@@ -103,7 +103,7 @@ On the same machine, a run with the same settings and seed gives exactly the sam
 
 ### Results
 
-Each subject gets `reports/baseline_results/baseline_results_<subject>_multihead.xlsx`, with a log of the run next to it. The Excel file has four sheets:
+The results of each subject are saved in `reports/baseline_results/baseline_results_<subject>_multihead.xlsx`, with a log of the run next to it. The Excel file has four sheets:
 
 - `summary`: one row per evaluation, with the mean r, RMSE and MAE
 - `axis_metrics`: the same scores for each joint and axis
@@ -117,7 +117,7 @@ python -m mtp.modeling.train_e2t --subject s013 --folds 0     # one subject, one
 python -m mtp.modeling.train_e2t --skip-existing              # all subjects and folds; resumes
 ```
 
-With the default settings, each of the 8 training stages runs 100 to 200 epochs, and an epoch takes about 3.5 s on a laptop RTX 4060. One subject and fold therefore takes one to two hours, and the full run of 18 subjects and 5 folds takes about a week. `--skip-existing` skips the subject-fold pairs that already finished, so an interrupted run can be started again. `--help` lists every setting.
+With the default settings, each of the 8 training stages runs 100 to 200 epochs, and an epoch takes about 3.5 s on a laptop RTX 4060. One subject and fold therefore takes one to two hours, and the full run of 18 subjects and 5 folds takes about a week. `--skip-existing` skips the subject-fold pairs that are already finished, so an interrupted run can be resumed. `--help` lists every setting.
 
 Results go to `reports/e2t_kd/` (change it with `--results-dir`):
 
@@ -125,38 +125,54 @@ Results go to `reports/e2t_kd/` (change it with `--results-dir`):
 - `fold_<k>/*_all_subjects.csv`: the tables of all finished subjects in that fold
 - `*_all_folds.csv` and `*_mean_std_by_subject.csv`: all folds, and the mean and SD over folds per subject and model
 
-`--target-stream` sets what the models predict. The default, `all_xyz`, is the 9 joint velocities: x, y and z of the shoulder, elbow and wrist. `shoulder`, `elbow` and `wrist` give one joint, and `shoulder_elbow`, `shoulder_wrist` and `elbow_wrist` two. `imu` gives the 6 IMU signals, and `all_kin` all 15 outputs, as in the results slides. The teacher always gets the IMU signals as input, so when they are also outputs it can copy them, and its scores on them are not a fair comparison with the students.
+`--target-stream` sets what the models predict. The default, `all_xyz`, is the 9 joint velocities: x, y and z of the shoulder, elbow and wrist. `shoulder`, `elbow` and `wrist` give one joint, and `shoulder_elbow`, `shoulder_wrist` and `elbow_wrist` two. `imu` gives the 6 IMU signals, and `all_kin` all 15 outputs, as in our results slides. The teacher always receives the IMU signals as input, so when they are also outputs it can copy them, and its scores on them are not a fair comparison with the students.
 
-To predict only some of these axes, list them with `--target-axes` in the order you want, for example `--target-axes wrist_Vz elbow_Vx`. A wrong name gives an error that lists the right ones. The tables, plots, predictions and checkpoints then hold only these axes, in this order. One results folder holds one choice of axes: if it already has results for other axes, the command stops and asks for another `--results-dir`.
+To predict only some of these axes, list them with `--target-axes` in the order you want, for example `--target-axes wrist_Vz elbow_Vx`. An invalid name gives an error that lists the valid names. The tables, plots, predictions and checkpoints then contain only these axes, in this order. Each results folder contains one set of axes: if it already has results for other axes, the command stops and asks for another `--results-dir`.
 
 ```bash
 python -m mtp.modeling.train_e2t --subject s013 --folds 0 --target-stream elbow_wrist --results-dir reports/e2t_elbow_wrist
 python -m mtp.modeling.train_e2t --subject s013 --folds 0 --target-axes wrist_Vz elbow_Vx --results-dir reports/e2t_two_axes
 ```
 
-To summarize a run as in the results slides:
+To summarize a run as in our results slides:
 
 ```bash
 python -m mtp.modeling.e2t.report --results-dir reports/e2t_kd
 ```
 
-This writes `report/` in the results folder: r as mean ± SD over subjects (each subject's mean over its folds), RMSE, MAE and NRMSE per model; r per axis; paired comparisons of the MI models (mean Δr with 95% CI, paired t-test, subjects improved); per-axis paired t-tests with Holm's correction; and the per-axis figures.
+This creates a `report/` folder in the results folder. It contains:
+
+- r as mean ± SD over subjects, and the RMSE, MAE and NRMSE of each model. Each subject contributes one value: its mean over the folds.
+- r for each axis.
+- Paired comparisons of the MI models: the mean Δr with its 95% CI, a paired t-test and the number of subjects who improved.
+- The same comparisons for each axis, with Holm's correction.
+- Figures of r for each axis, with stars for the significant differences.
 
 #### Controls: how much of the score comes from the EEG?
 
-Every trial follows the same movement at about the same time after the go cue, so a prediction that never looks at the EEG can already score a high r. To see what the EEG adds:
+Every trial follows the same movement at about the same time after the go cue, so a prediction that does not use the EEG can already score a high r. To see what the EEG adds:
 
 ```bash
 python -m mtp.modeling.e2t.controls --results-dir reports/e2t_kd
 ```
 
-For every finished subject and fold, on the same test trials, this scores two no-EEG baselines: the mean trajectory of the training trials, and the mean trajectory of the trial's own class (it is told the true ball, so it is the best a perfect ball decoder could do). It also runs the saved MI models again, giving each test trial the EEG of another trial (`other_trial`) or of a trial of another ball (`other_class`). Two more scores tell whether a prediction has any trial or ball information: `residual_r`, the r after the mean trajectory is subtracted from both curves (0 = nothing beyond the mean trajectory), and `class_accuracy`, how often a prediction is closest to its own ball's template (chance ≈ 0.25). The class accuracy compares each prediction with the model's average prediction, so a bias the model has on every trial does not decide the ball. The tables go to `controls/` in the results folder. The command can run while the experiment is still going, and it skips subjects and folds it has already done.
+For every finished subject and fold, on the same test trials, it scores:
+
+- Two baselines that do not use the EEG: the mean trajectory of the training trials, and the mean trajectory of the trial's own ball. The second baseline is given the true ball, so it shows the best score that a perfect ball decoder could reach.
+- The saved MI models, run again with the EEG of another trial (`other_trial`) or of a trial of another ball (`other_class`). If the score drops only slightly, the model makes little use of the EEG of the trial itself.
+
+Two further scores show whether a prediction contains information about the trial or the ball:
+
+- `residual_r`: r after the mean trajectory is subtracted from both curves. A value of 0 means no information beyond the mean trajectory.
+- `class_accuracy`: how often a prediction is closest to the template of its own ball (chance is about 0.25). The model's average prediction is subtracted first, so a bias that the model has on every trial does not decide the ball.
+
+The tables are saved in `controls/` in the results folder. The command can be run while the experiment is in progress: it skips the subjects and folds that are already done.
 
 #### Logging to Weights & Biases
 
-Add `--wandb` to send every subject and fold to [wandb.ai](https://wandb.ai): the losses of every epoch, the test scores and the result tables. Each subject and fold is one run, named like `s013-fold0`, in a group named after the results folder.
+Add `--wandb` to send every subject and fold to [wandb.ai](https://wandb.ai): the losses of every epoch, the test scores and the result tables. Each subject and fold is one run, named for example `s013-fold0`, in a group named after the results folder.
 
-1. Copy `sample.env` to `.env` and put your API key from https://wandb.ai/authorize in `WANDB_API_KEY`. `.env` is ignored by git.
+1. Copy `sample.env` to `.env` and set `WANDB_API_KEY` to your API key from https://wandb.ai/authorize. `.env` is ignored by git.
 2. Run with `--wandb`, for example `python -m mtp.modeling.train_e2t --wandb --skip-existing`.
 
 Without a key, the runs are saved offline in `<results-dir>/wandb/`; upload them later with `wandb sync <results-dir>/wandb/offline-run-*`. `.env` is read again before each subject and fold, so a key added during a long run is used from the next one. Logging does not change the results.
@@ -167,7 +183,7 @@ Without a key, the runs are saved offline in `<results-dir>/wandb/`; upload them
 python -m pytest
 ```
 
-The tests check data loading, the metrics and the models, and run every baseline and the E2T experiment on small random data to make sure the results stay the same. They take about five minutes on a CPU.
+The tests check data loading, the metrics and the models, and run every baseline and the E2T experiment on small random data to check that the results do not change. They take about eight minutes on a laptop CPU.
 
 ## Contributing
 
@@ -195,7 +211,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the code style and how to work with t
 ├── docs
 ├── models                 <- Trained models
 ├── notebooks              <- Steps 1 to 3
-├── references             <- data_dictionary.md (the step 3 files) and its two figures; protocols and manuals go here too
+├── references             <- data_dictionary.md (the step 3 files) and its two figures; protocols and manuals also belong here
 ├── reports                <- Generated results
 │   ├── baseline_results   <- Excel results and logs from step 4
 │   └── figures

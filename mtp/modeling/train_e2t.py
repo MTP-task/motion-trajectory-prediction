@@ -19,11 +19,11 @@ the results):
     ME_KD_new             EEG-only student distilled with the proposed three-term loss ...
     New_KD_to_MI          ... then fine-tuned and tested on MI
 
-Only the teacher sees the IMU, and only on ME trials; no MI model ever gets an IMU
+Only the teacher sees the IMU, and only on ME trials; no MI model ever receives an IMU
 signal. Every student starts from the same initial weights.
 
-This is a port of run_e2t_kd_all_subjects_kfold.py that gives the same numbers on the
-same data. Results go to <results-dir>/fold_<k>/<subject>/ (see
+The code was developed from our script run_e2t_kd_all_subjects_kfold.py and gives the
+same results on the same data. Results go to <results-dir>/fold_<k>/<subject>/ (see
 `mtp.modeling.e2t.results`), with a log of each subject and fold next to its tables.
 The folds run one after the other, each over all subjects. A subject that fails is
 logged and the others continue; the exit code is 1 if any failed.
@@ -99,8 +99,8 @@ def make_model(cfg, n_channels, out_dim, target_len, teacher=False):
 def run_subject(cfg, subject, fold, fold_dir, device, tracker=None):
     """Train and test every model for one subject in one fold, and save the results.
 
-    The order of the seeds, models and training stages is the original script's, so
-    the results match it.
+    The order of the seeds, models and training stages is the same as in our original
+    script, so the results match it.
 
     Parameters
     ----------
@@ -108,7 +108,7 @@ def run_subject(cfg, subject, fold, fold_dir, device, tracker=None):
     subject : str
     fold : int
     fold_dir : Path
-        The fold's results folder; the subject gets a subfolder.
+        The fold's results folder; each subject has a subfolder in it.
     device : str
     tracker : WandbTracker, optional
         Also sends every epoch and the test scores to wandb.

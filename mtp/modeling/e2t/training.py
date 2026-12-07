@@ -7,7 +7,7 @@ Every training stage has a kind, which says what a batch holds and what the mode
 - "teacher": ME batches; the teacher sees EEG and IMU.
 - "kd": ME batches; an EEG-only student learns from the labels and the frozen teacher.
 
-The loop follows the original script exactly, including a second pass over the
+The loop follows our original script exactly, including a second pass over the
 validation set each epoch to compute the validation correlation, because changing the
 number of passes would change the random numbers drawn and so the results.
 """

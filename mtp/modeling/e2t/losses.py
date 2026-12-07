@@ -74,7 +74,7 @@ def kd_student_loss(student, teacher, eeg, imu, y, mode, cfg):
             + traj_weight * Huber(y_s, y_t) + temporal_weight * (1 - CCC(y_s, y_t))
 
     where shared_t are the teacher's EEG-only features before fusion and P is the
-    student's `feature_projector`. The teacher's outputs never get gradients.
+    student's `feature_projector`. The teacher's outputs never receive gradients.
 
     Parameters
     ----------
@@ -97,8 +97,8 @@ def kd_student_loss(student, teacher, eeg, imu, y, mode, cfg):
     student_pred, s = student(eeg, return_features=True)
     with torch.no_grad():
         teacher_pred, t, _ = teacher(eeg, imu, return_features=True)
-    # The terms are computed in the original script's order, which fixes the order in
-    # which their gradients are added up.
+    # The terms are computed in the same order as in our original script, which fixes
+    # the order in which their gradients are summed.
     if mode == "new":
         supervised = task_loss(student_pred, y, cfg.new_task_corr_weight)
         feat = F.l1_loss(student.feature_projector(s["shared"]), t["shared"])

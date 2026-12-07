@@ -240,7 +240,7 @@ class SubjectFiLM(nn.Module):
 class FullPrivilegedModel(nn.Module):
     """Teacher-student model of Baseline 5.
 
-    Like `DistillationSimpleModel`, but the EEG features first get a per-subject scale
+    Like `DistillationSimpleModel`, but the EEG features first receive a per-subject scale
     and shift (`SubjectFiLM`), and the teacher fuses EEG and IMU with `LagAwareFusion`.
 
     Parameters

@@ -5,7 +5,7 @@ over every EEG channel, mixes the filtered channels with a convolution, resample
 the velocity grid and models the time course with a Transformer. A small head maps each
 time step to the velocities.
 
-The module and attribute names match the original script, so its checkpoints load
+The module and attribute names match our original script, so its checkpoints load
 into these classes, and the layers are built in the same order, so the same seed gives
 the same initial weights.
 """

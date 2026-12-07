@@ -3,15 +3,15 @@
     python -m mtp.modeling.e2t.controls --results-dir D:/MTP_task/results/e2t_kd_kfold_all_kin
 
 Every trial follows the same reach, rotate and return movement at about the same time
-after the go cue, so a prediction that never looks at the EEG can already reach a high
+after the go cue, so a prediction that does not use the EEG can already reach a high
 Pearson r. For each finished subject and fold, on the same test trials as the models,
 this module scores:
 
 - No-EEG baselines, with no model (``eeg`` = "none"):
 
-  - ``mean_trajectory``: every test trial gets the mean velocities of the non-test
+  - ``mean_trajectory``: every test trial is given the mean velocities of the non-test
     (training and validation) trials.
-  - ``class_template``: each test trial gets the mean velocities of the non-test trials
+  - ``class_template``: each test trial is given the mean velocities of the non-test trials
     of the same class (ball). It is given the true class, which the models never are,
     so it is a perfect class decoder that knows nothing else about the trial.
   - ``true_velocities``: the true velocities themselves; only their class accuracy is
@@ -20,11 +20,11 @@ this module scores:
 - The models' saved test predictions (``eeg`` = "own").
 - The saved MI models run again with the EEG of other test trials:
 
-  - ``other_trial``: each test trial gets the EEG of another test trial.
-  - ``other_class``: each test trial gets the EEG of a test trial of another class.
+  - ``other_trial``: each test trial is given the EEG of another test trial.
+  - ``other_class``: each test trial is given the EEG of a test trial of another class.
 
-  If the score hardly drops, the model's output does not depend on the trial's own
-  EEG beyond what all trials share, such as the response to the go cue.
+  If the score drops only slightly, the model's output depends little on the EEG of
+  the trial itself, beyond what all trials share, such as the response to the go cue.
 
 Each row has the models' metrics (r, RMSE, MAE and NRMSE, as in ``summary.csv``) and:
 
@@ -45,7 +45,7 @@ Writes to ``<results-dir>/controls/``:
   trajectory, and of its own EEG with other trials' EEG.
 
 Only finished subjects and folds (with ``SUCCESS.json``) are used, so this can run
-while the experiment is still going.
+while the experiment is in progress.
 """
 
 import argparse

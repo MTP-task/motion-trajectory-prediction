@@ -219,7 +219,7 @@ def load_e2t_golden(golden_dir=E2T_GOLDEN_DIR):
 def assert_same_results(actual, expected, rtol=1e-5, atol=1e-8):
     """Check that two sets of results have the same columns, rows and values.
 
-    Numbers must match within `rtol` and `atol`; text must match exactly.
+    Numeric values must match within `rtol` and `atol`; text must match exactly.
     """
     for sheet in expected:
         a, e = actual[sheet], expected[sheet]

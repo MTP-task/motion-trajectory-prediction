@@ -123,7 +123,7 @@ class Config:
         velocities. "all_xyz" covers all three joints (9 outputs) and "all_kin" adds the
         IMU (15 outputs).
     use_filterbank : bool
-        Split the EEG into the frequency bands in `BANDS`. If False, the models get one
+        Split the EEG into the frequency bands in `BANDS`. If False, the models receive one
         broadband signal.
     eeg_clip_value : float
         EEG is z-scored per trial and channel, then clipped to this many standard
@@ -300,7 +300,7 @@ def _check_at_least(cfg, minimum, *names):
 class E2TConfig:
     """Settings for the E2T knowledge-distillation experiment (`mtp.modeling.train_e2t`).
 
-    The defaults are those of the original script, ``run_e2t_kd_all_subjects_kfold.py``.
+    The defaults are those of our original script, ``run_e2t_kd_all_subjects_kfold.py``.
     Unlike `Config`, one run covers several subjects and cross-validation folds; the
     subjects are given on the command line.
 
@@ -312,8 +312,8 @@ class E2TConfig:
         Folder for the results: one subfolder per fold, and in it one per subject.
     target_stream : str
         What to predict, a key of `E2T_TARGET_STREAMS`. "all_xyz" predicts the 9 joint
-        velocities. "all_kin" adds the 6 IMU signals, which the teacher also gets as
-        input, so it can copy them.
+        velocities. "all_kin" adds the 6 IMU signals, which the teacher also receives
+        as input, so it can copy them.
     target_axes : list of str
         Axes of `target_stream` to predict, in this order. Empty predicts all of them.
     seed : int
@@ -361,7 +361,7 @@ class E2TConfig:
         Weight of the teacher's extra EEG-only prediction in its loss, which keeps the
         teacher's EEG features useful without the IMU.
     checkpoint_monitor : {"val_loss", "val_task", "val_r_mean"}
-        What picks the best epoch: total validation loss, its supervised part, or
+        What selects the best epoch: total validation loss, its supervised part, or
         the mean validation correlation.
     b1, b2, feature_kd, new_kd : bool
         Which student models to train. The teacher is always trained.
@@ -495,7 +495,7 @@ def add_config_arguments(parser: argparse.ArgumentParser, skip=("subject",), con
     """Add a command-line option for each field of a settings class.
 
     Field names become options with dashes, so ``pretrain_epochs`` becomes
-    ``--pretrain-epochs``. Boolean fields get a pair of options, such as
+    ``--pretrain-epochs``. Boolean fields have a pair of options, such as
     ``--use-filterbank`` and ``--no-use-filterbank``.
 
     Parameters

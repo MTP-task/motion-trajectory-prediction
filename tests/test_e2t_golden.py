@@ -1,9 +1,9 @@
 """Golden-output regression test for the E2T experiment.
 
 Runs two folds with two epochs per stage on small random data (CPU, fixed seed) and
-checks that the combined tables match tests/golden_e2t/. Those were first produced by
-the original script, run_e2t_kd_all_subjects_kfold.py (received 2026-11-29), with the
-same settings; the package reproduced them byte for byte.
+checks that the combined tables match tests/golden_e2t/. These tables were first
+produced by our original script, run_e2t_kd_all_subjects_kfold.py (the version of
+2026-11-29), with the same settings, and the package reproduced them byte for byte.
 
 A failure means the experiment's behaviour changed. If the change is intended,
 regenerate the expected results with `python tests/make_golden_e2t.py`.
