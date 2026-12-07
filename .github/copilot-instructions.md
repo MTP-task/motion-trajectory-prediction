@@ -12,7 +12,7 @@ These rules are for GitHub Copilot and any other AI tool that works in this repo
 ## Never
 
 - Never commit data, results or secrets. That means `data/`, anything made from the recordings (result tables, predictions, checkpoints, plots of subjects, `wandb/` folders, including the ones in `reports/` and `models/`), `.env` and `context/`. The recordings are human-subject data. Never print what is in `.env`.
-- Never force-push or rewrite history that is already pushed. Don't push or merge unless the person asks you to.
+- Never force-push or rewrite history that is already pushed.
 - Never edit `tests/golden/` or `tests/golden_e2t/` by hand, loosen a test's tolerance, or skip or delete a test to make the tests pass. A failing golden test means the results changed: find out why.
 - Never change the versions in `requirements.txt` unless asked. Other versions change the numbers slightly; going from scipy 1.16 to 1.18 did.
 
@@ -23,6 +23,11 @@ These rules are for GitHub Copilot and any other AI tool that works in this repo
 - Deleting or moving files, or changing code that the request is not about.
 - Anything that changes results. The E2T code is a port of the lab script `run_e2t_kd_all_subjects_kfold.py` and must give the same numbers, so "improvements" to how it computes need their own, agreed change.
 - Starting a run on the real data. One subject and fold takes 1 to 2 hours, the whole E2T experiment about a week, and the GPU may already be busy with a run.
+
+## Steps and approval
+
+- Work in small steps, one commit each. After each step, show the person what changed and why. They approve every step before it is pushed: never push or merge without their approval.
+- A job that needs more than a few commits goes on a new branch made from the current one. Merge it back only when all of its problems are solved and the person agrees.
 
 ## Keep the meaning of the text
 
