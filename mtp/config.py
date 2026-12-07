@@ -14,6 +14,9 @@ each choice of `Config.target_stream`, in output order.
 Each trial has a label from 101 to 104 for its target, ball 1 to 4.
 `LABEL_TO_TARGET_ID` turns the labels into the target indices 0 to 3 used in the code.
 
+The ``*_DIR`` constants are the folders of the Cookiecutter Data Science layout. The step 3
+output goes in ``PROCESSED_DATA_DIR`` and the results in ``REPORTS_DIR``.
+
 `Config` holds the settings of one run of the baselines and `E2TConfig` those of the E2T
 knowledge-distillation experiment. Every setting can also be given on the command line;
 see ``python -m mtp.modeling.train --help`` and ``python -m mtp.modeling.train_e2t --help``.
@@ -26,6 +29,15 @@ import re
 import typing
 
 PROJ_ROOT = Path(__file__).resolve().parents[1]
+
+DATA_DIR = PROJ_ROOT / "data"
+RAW_DATA_DIR = DATA_DIR / "raw"
+INTERIM_DATA_DIR = DATA_DIR / "interim"
+PROCESSED_DATA_DIR = DATA_DIR / "processed"
+EXTERNAL_DATA_DIR = DATA_DIR / "external"
+MODELS_DIR = PROJ_ROOT / "models"
+REPORTS_DIR = PROJ_ROOT / "reports"
+FIGURES_DIR = REPORTS_DIR / "figures"
 
 EEG_FS = 512.0
 TRAJ_FS = 30.0
@@ -186,8 +198,8 @@ class Config:
     """
 
     subject: str = "s026"
-    data_dir: Path = PROJ_ROOT / "data" / "processed"
-    results_dir: Path = PROJ_ROOT / "reports" / "baseline_results"
+    data_dir: Path = PROCESSED_DATA_DIR
+    results_dir: Path = REPORTS_DIR / "baseline_results"
 
     baselines: list[int] = field(
         default_factory=lambda: [0, 1, 2, 3, 6, 7], metadata={"choices": BASELINE_IDS}
@@ -369,8 +381,8 @@ class E2TConfig:
         "cuda:<index>".
     """
 
-    data_dir: Path = PROJ_ROOT / "data" / "processed"
-    results_dir: Path = PROJ_ROOT / "reports" / "e2t_kd"
+    data_dir: Path = PROCESSED_DATA_DIR
+    results_dir: Path = REPORTS_DIR / "e2t_kd"
     target_stream: str = field(default="all_xyz", metadata={"choices": E2T_TARGET_STREAMS})
     target_axes: list[str] = field(
         default_factory=list,
