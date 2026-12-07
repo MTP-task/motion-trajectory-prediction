@@ -1,0 +1,48 @@
+# Instructions for AI coding assistants
+
+These rules are for GitHub Copilot and any other AI tool that works in this repository. The team pulls each other's work, so a change that breaks one of these rules reaches everyone. If a request would break a rule, say so and ask before you go on.
+
+## The project in short
+
+- It decodes arm velocity (shoulder, elbow and wrist; x, y and z; 30 times a second for 5 s) from 64-channel EEG, during real reaches (ME) and imagined reaches (MI). README.md explains the method.
+- `mtp/` is the Python package. `python -m mtp.modeling.train` runs baselines 0 to 7, and `python -m mtp.modeling.train_e2t` runs the E2T knowledge-distillation experiment (code in `mtp/modeling/e2t/`).
+- `notebooks/` are data-preparation steps 1 to 3. `experimental_program/` runs on the lab PC that records the data.
+- The settings of a run are `Config` and `E2TConfig` in `mtp/config.py`; each field becomes a command-line option.
+
+## Never
+
+- Never commit data, results or secrets. That means `data/`, anything made from the recordings (result tables, predictions, checkpoints, plots of subjects, `wandb/` folders, including the ones in `reports/` and `models/`), `.env` and `context/`. The recordings are human-subject data. Never print what is in `.env`.
+- Never force-push or rewrite history that is already pushed. Don't push or merge unless the person asks you to.
+- Never edit `tests/golden/` or `tests/golden_e2t/` by hand, loosen a test's tolerance, or skip or delete a test to make the tests pass. A failing golden test means the results changed: find out why.
+- Never change the versions in `requirements.txt` unless asked. Other versions change the numbers slightly; going from scipy 1.16 to 1.18 did.
+
+## Ask first
+
+- Changing a default setting, the name of a command-line option, an output file or column, or the data format.
+- Adding a dependency.
+- Deleting or moving files, or changing code that the request is not about.
+- Anything that changes results. The E2T code is a port of the lab script `run_e2t_kd_all_subjects_kfold.py` and must give the same numbers, so "improvements" to how it computes need their own, agreed change.
+- Starting a run on the real data. One subject and fold takes 1 to 2 hours, the whole E2T experiment about a week, and the GPU may already be busy with a run.
+
+## Keep the meaning of the text
+
+- Don't soften, drop or reword a scientific caveat while you edit the text around it. In this repo: the teacher gets the IMU as input, so its scores on IMU outputs are not a fair comparison with the students; the MI targets are not measured movements; a prediction that ignores the EEG already scores a high r (see the E2T controls).
+- Write documentation for a new lab member, not from your own machine: no personal paths, user names, links to local files, or the state of your environment ("if you already have ...").
+- Keep the quirks of the data as they are. For example, the step 3 files spell the wrist key `wirst`.
+
+## How to make a change
+
+- One purpose per commit. Keep the change small and on topic; don't reformat or rename code that has nothing to do with it.
+- Follow CONTRIBUTING.md: NumPy-style docstrings, comments only to say why, and new settings with a default that keeps the current behavior.
+- Match the style of the text around your change. The README uses plain, short sentences, because many readers are not native English speakers.
+- Before you call a change done, run these in the `torchEEG` conda environment and report any failure as it is:
+
+  ```bash
+  ruff format
+  ruff check
+  python -m pytest -m "not slow"   # a few seconds
+  python -m pytest                 # all tests, about 8 minutes on a laptop CPU
+  ```
+
+- If you meant to change the results, regenerate the golden tables in a commit of their own and say why (see CONTRIBUTING.md).
+- Commit messages: a short subject that starts with a verb ("Add ...", "Fix ..."), then a body that says why. If an AI tool wrote a large part of the change, say so, for example with a `Co-Authored-By:` line.

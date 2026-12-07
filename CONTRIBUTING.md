@@ -35,3 +35,7 @@ Keep such changes in their own commit, so the history shows which commit changed
 New settings go into `Config` (baselines) or `E2TConfig` (E2T experiment) in `mtp/config.py`, with a default that keeps the current behavior and an entry in its `Attributes` section. They then become command-line options automatically.
 
 Never commit data. `data/` is ignored by git, and the recordings are human-subject data.
+
+## AI coding assistants
+
+GitHub Copilot reads the rules in `.github/copilot-instructions.md` by itself; `AGENTS.md` and `CLAUDE.md` point other tools to the same rules. Add to that file when an AI tool keeps making the same mistake. The rules lower the risk but don't remove it: read an AI tool's changes before you commit them, as you would your own.

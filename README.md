@@ -180,6 +180,8 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the code style and how to work with t
 ├── Makefile               <- Shortcuts: make requirements, test, lint, format (needs GNU make)
 ├── README.md
 ├── CONTRIBUTING.md        <- Code style and how to work with the tests
+├── .github                <- copilot-instructions.md: the rules for AI coding assistants
+├── AGENTS.md, CLAUDE.md   <- Point other AI tools to the same rules
 ├── pyproject.toml         <- Package metadata and the ruff and pytest settings
 ├── requirements.txt       <- Dependencies; the libraries that affect results are pinned
 ├── sample.env             <- Template for .env, the private settings such as the wandb key
