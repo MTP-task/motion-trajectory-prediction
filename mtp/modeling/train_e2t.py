@@ -370,14 +370,11 @@ def run_subject_logged(cfg, subject, fold, fold_dir, device):
         handler.close()
 
 
-def main(argv=None):
-    """Run the command-line interface.
+FAILURE_COLUMNS = ["fold", "subject", "type", "message"]
 
-    Parameters
-    ----------
-    argv : list of str, optional
-        Command-line arguments. By default they are read from ``sys.argv``.
-    """
+
+def build_parser():
+    """Return the command-line parser: the options below and every `E2TConfig` field."""
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
@@ -396,11 +393,78 @@ def main(argv=None):
         "--fail-fast", action="store_true", help="stop at the first subject that fails"
     )
     add_config_arguments(parser, config_cls=E2TConfig)
+    return parser
+
+
+def log_settings(cfg, device, subjects):
+    """Log the settings of the run, with a warning when the IMU is also an output."""
+    if cfg.wandb:
+        log.info("Logging each subject and fold to wandb")
+    if any(axis.startswith("IMU_") for axis in cfg.output_axes):
+        log.warning(
+            "The IMU signals are both teacher inputs and outputs, so the teacher can copy "
+            "them and its scores on these axes are not a fair comparison with the students. "
+            "For a fair comparison, leave them out (for example --target-stream all_xyz)."
+        )
+    log.info(
+        "Device=%s Output=%s Subjects=%s Folds=%s of %d Target=%s Axes=%s Mode=%s",
+        device,
+        cfg.results_dir,
+        subjects,
+        cfg.fold_ids,
+        cfg.n_folds,
+        cfg.target_stream,
+        cfg.output_axes,
+        "whole" if cfg.whole_epochs else "sliding",
+    )
+
+
+def run_fold(cfg, fold, subjects, device, skip_existing=False, fail_fast=False):
+    """Run every subject in one fold, and update the fold's combined tables after each.
+
+    A subject that fails is logged and the others continue, unless `fail_fast` is True.
+
+    Returns
+    -------
+    list of dict
+        One row per failed subject, also saved in ``fold_<k>/failures.csv``.
+    """
+    fold_dir = cfg.results_dir / f"fold_{fold}"
+    log.info("FOLD %d/%d -> %s", fold, cfg.n_folds - 1, fold_dir)
+    failures = []
+    for i, subject in enumerate(subjects, 1):
+        log.info("FOLD %d | SUBJECT %d/%d: %s", fold, i, len(subjects), subject)
+        if skip_existing and (fold_dir / subject / "SUCCESS.json").exists():
+            log.info("Skipped existing successful subject %s fold %d", subject, fold)
+            continue
+        try:
+            run_subject_logged(cfg, subject, fold, fold_dir, device)
+        except Exception as exc:
+            failures.append(
+                {"fold": fold, "subject": subject, "type": type(exc).__name__, "message": str(exc)}
+            )
+            if fail_fast:
+                raise
+        finally:
+            clean_memory()
+            aggregate_fold(fold_dir)
+    pd.DataFrame(failures, columns=FAILURE_COLUMNS).to_csv(fold_dir / "failures.csv", index=False)
+    return failures
+
+
+def main(argv=None):
+    """Run the command-line interface.
+
+    Parameters
+    ----------
+    argv : list of str, optional
+        Command-line arguments. By default they are read from ``sys.argv``.
+    """
+    parser = build_parser()
     args = parser.parse_args(argv)
     try:
         cfg = config_from_args(args, config_cls=E2TConfig)
-        output_axes = cfg.output_axes
-        check_output_axes(cfg.results_dir, output_axes)
+        check_output_axes(cfg.results_dir, cfg.output_axes)
     except (ValueError, TypeError) as err:
         parser.error(str(err))
 
@@ -413,61 +477,15 @@ def main(argv=None):
     device = resolve_device(cfg.device)
     root = cfg.results_dir
     root.mkdir(parents=True, exist_ok=True)
-    if cfg.wandb:
-        log.info("Logging each subject and fold to wandb")
-    if any(axis.startswith("IMU_") for axis in output_axes):
-        log.warning(
-            "The IMU signals are both teacher inputs and outputs, so the teacher can copy "
-            "them and its scores on these axes are not a fair comparison with the students. "
-            "For a fair comparison, leave them out (for example --target-stream all_xyz)."
-        )
-    log.info(
-        "Device=%s Output=%s Subjects=%s Folds=%s of %d Target=%s Axes=%s Mode=%s",
-        device,
-        root,
-        subjects,
-        cfg.fold_ids,
-        cfg.n_folds,
-        cfg.target_stream,
-        output_axes,
-        "whole" if cfg.whole_epochs else "sliding",
-    )
+    log_settings(cfg, device, subjects)
 
     for fold in cfg.fold_ids:
         (root / f"fold_{fold}").mkdir(parents=True, exist_ok=True)
     failures = []
     for fold in cfg.fold_ids:
-        fold_dir = root / f"fold_{fold}"
-        log.info("FOLD %d/%d -> %s", fold, cfg.n_folds - 1, fold_dir)
-        fold_failures = []
-        for i, subject in enumerate(subjects, 1):
-            log.info("FOLD %d | SUBJECT %d/%d: %s", fold, i, len(subjects), subject)
-            if args.skip_existing and (fold_dir / subject / "SUCCESS.json").exists():
-                log.info("Skipped existing successful subject %s fold %d", subject, fold)
-                continue
-            try:
-                run_subject_logged(cfg, subject, fold, fold_dir, device)
-            except Exception as exc:
-                failure = {
-                    "fold": fold,
-                    "subject": subject,
-                    "type": type(exc).__name__,
-                    "message": str(exc),
-                }
-                failures.append(failure)
-                fold_failures.append(failure)
-                if args.fail_fast:
-                    raise
-            finally:
-                clean_memory()
-                aggregate_fold(fold_dir)
-        pd.DataFrame(fold_failures, columns=["fold", "subject", "type", "message"]).to_csv(
-            fold_dir / "failures.csv", index=False
-        )
+        failures += run_fold(cfg, fold, subjects, device, args.skip_existing, args.fail_fast)
         aggregate_all_folds(root)
-    pd.DataFrame(failures, columns=["fold", "subject", "type", "message"]).to_csv(
-        root / "failures.csv", index=False
-    )
+    pd.DataFrame(failures, columns=FAILURE_COLUMNS).to_csv(root / "failures.csv", index=False)
     aggregate_all_folds(root)
     log.info(
         "Done. Folds=%s, subjects per fold=%d, failures=%d. Results at %s",
