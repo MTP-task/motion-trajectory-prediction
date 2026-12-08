@@ -187,7 +187,7 @@ The tests check data loading, the metrics and the models, and run every baseline
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for the code style and how to work with the tests.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the code style and how to work with the tests. [docs/code_map.md](docs/code_map.md) shows where each step of the method is in the code, and which test checks it.
 
 ## Project layout
 
@@ -208,7 +208,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the code style and how to work with t
 │   ├── processed          <- Step 3 output: EEG_data/, Kinematics_data/{label,trajectory}/
 │   └── raw
 │
-├── docs
+├── docs                   <- code_map.md: where each step of the method is in the code
 ├── models                 <- Trained models
 ├── notebooks              <- Steps 1 to 3
 ├── references             <- data_dictionary.md (the step 3 files) and its two figures; protocols and manuals also belong here
