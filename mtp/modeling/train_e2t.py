@@ -60,6 +60,14 @@ log = logging.getLogger(__name__)
 LOG_FORMAT = "%(asctime)s %(levelname)s %(message)s"
 LOG_DATEFMT = "%H:%M:%S"
 
+# Offsets added to --seed. Every training stage sets the seed again before it starts, so
+# it begins from the same random state whichever other models are trained. The values
+# are those of our original script.
+SEED_STUDENT_INIT = 100  # the initial weights that every student starts from
+SEED_ME_STAGE = 200  # ME training of the EEG-only control and of the teacher
+SEED_KD_STAGE = 300  # ME distillation of the students
+SEED_MI_STAGE = 500  # MI training and MI fine-tuning
+
 
 def set_seed(seed):
     """Seed Python, NumPy and PyTorch, and make cuDNN pick deterministic algorithms."""
@@ -203,14 +211,14 @@ def run_subject(cfg, subject, fold, fold_dir, device, tracker=None):
         model.load_state_dict(common_init)
         return model
 
-    set_seed(cfg.seed + 100)
+    set_seed(cfg.seed + SEED_STUDENT_INIT)
     common_init = {
         k: v.detach().cpu().clone()
         for k, v in make_model(cfg, n_channels, out_dim, target_len).state_dict().items()
     }
 
     if cfg.b1:
-        set_seed(cfg.seed + 500)
+        set_seed(cfg.seed + SEED_MI_STAGE)
         model = fit("B1 MI-only", new_student(), mi_train, mi_val, "mi", cfg.mi_epochs, cfg.mi_lr)
         results.evaluate("B1_MI_only", model, mi_test, "mi", "MI", mi, te_mi, device)
         results.save_checkpoint("B1_MI_only", model, meta)
@@ -218,7 +226,7 @@ def run_subject(cfg, subject, fold, fold_dir, device, tracker=None):
         clean_memory()
 
     if cfg.b2:
-        set_seed(cfg.seed + 200)
+        set_seed(cfg.seed + SEED_ME_STAGE)
         model = fit(
             "B2 ME EEG-only",
             new_student(),
@@ -231,14 +239,14 @@ def run_subject(cfg, subject, fold, fold_dir, device, tracker=None):
         results.evaluate(
             "ME_EEG_only_control", model, me_test, "me_control", "ME", me, te_me, device
         )
-        set_seed(cfg.seed + 500)
+        set_seed(cfg.seed + SEED_MI_STAGE)
         model = fit("B2 MI fine-tune", model, mi_train, mi_val, "mi", cfg.mi_epochs, cfg.mi_lr)
         results.evaluate("B2_ME_EEG_to_MI", model, mi_test, "mi", "MI", mi, te_mi, device)
         results.save_checkpoint("B2_ME_EEG_to_MI", model, meta)
         del model
         clean_memory()
 
-    set_seed(cfg.seed + 200)
+    set_seed(cfg.seed + SEED_ME_STAGE)
     teacher = make_model(cfg, n_channels, out_dim, target_len, teacher=True)
     teacher = fit(
         "ME EEG+IMU teacher", teacher, me_train, me_val, "teacher", cfg.me_epochs, cfg.me_lr
@@ -250,7 +258,7 @@ def run_subject(cfg, subject, fold, fold_dir, device, tracker=None):
     for mode in KD_MODES:
         if not (cfg.feature_kd if mode == "feature" else cfg.new_kd):
             continue
-        set_seed(cfg.seed + 300)
+        set_seed(cfg.seed + SEED_KD_STAGE)
         model = fit(
             f"ME KD {mode}",
             new_student(),
@@ -264,7 +272,7 @@ def run_subject(cfg, subject, fold, fold_dir, device, tracker=None):
         )
         results.evaluate(f"ME_KD_{mode}", model, me_test, "kd", "ME", me, te_me, device)
         # Distillation stops here: MI fine-tuning and testing use EEG and MI targets only.
-        set_seed(cfg.seed + 500)
+        set_seed(cfg.seed + SEED_MI_STAGE)
         model = fit(f"{mode} KD -> MI", model, mi_train, mi_val, "mi", cfg.mi_epochs, cfg.mi_lr)
         label = f"{mode.capitalize()}_KD_to_MI"
         results.evaluate(label, model, mi_test, "mi", "MI", mi, te_mi, device)
