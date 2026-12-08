@@ -1,8 +1,8 @@
 """Saving the E2T results: test predictions, plots, checkpoints and the CSV tables.
 
 Results go to ``<results_dir>/fold_<k>/<subject>/``: ``summary.csv``,
-``axis_metrics.csv``, ``training_history.csv``, ``run_config.json``,
-``split_indices.npz``, ``SUCCESS.json`` and the folders ``predictions``,
+``axis_metrics.csv``, ``training_history.csv``, ``run_config.json`` (with the code and
+library versions from `mtp.provenance`), ``split_indices.npz``, ``SUCCESS.json`` and the folders ``predictions``,
 ``checkpoints`` and ``plots``. Each fold folder and the results folder also contain tables
 that combine all finished subjects and folds.
 """
@@ -20,6 +20,7 @@ import torch
 from mtp.config import TRAJ_FS
 from mtp.modeling.e2t.data import reconstruct
 from mtp.modeling.e2t.training import predict, score
+from mtp.provenance import provenance
 
 log = logging.getLogger(__name__)
 
@@ -171,7 +172,12 @@ class SubjectResults:
         pd.DataFrame(self.axes).to_csv(self.outdir / "axis_metrics.csv", index=False)
         pd.DataFrame(self.history).to_csv(self.outdir / "training_history.csv", index=False)
         output_axes = self.cfg.output_axes
-        run_config = {**config_dict(self.cfg), "fold": self.fold, "output_axes": output_axes}
+        run_config = {
+            **config_dict(self.cfg),
+            "fold": self.fold,
+            "output_axes": output_axes,
+            "versions": provenance(),
+        }
         (self.outdir / "run_config.json").write_text(
             json.dumps(run_config, indent=2), encoding="utf-8"
         )

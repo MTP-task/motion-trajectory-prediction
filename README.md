@@ -108,7 +108,7 @@ The results of each subject are saved in `reports/baseline_results/baseline_resu
 - `summary`: one row per evaluation, with the mean r, RMSE and MAE
 - `axis_metrics`: the same scores for each joint and axis
 - `stages`: the training and validation loss of every epoch
-- `config`: every setting used for the run
+- `config`: every setting used for the run, the git commit of the code and the library versions
 
 ### The E2T experiment
 
@@ -121,7 +121,7 @@ With the default settings, each of the 8 training stages runs 100 to 200 epochs,
 
 Results go to `reports/e2t_kd/` (change it with `--results-dir`):
 
-- `fold_<k>/<subject>/`: `summary.csv` (r, RMSE, MAE and NRMSE of each model), `axis_metrics.csv` (the same per joint and axis), `training_history.csv` (losses of every epoch), `run.log`, `run_config.json`, `split_indices.npz`, and the folders `predictions/` and `checkpoints/`
+- `fold_<k>/<subject>/`: `summary.csv` (r, RMSE, MAE and NRMSE of each model), `axis_metrics.csv` (the same per joint and axis), `training_history.csv` (losses of every epoch), `run.log`, `run_config.json` (the settings, the git commit of the code and the library versions), `split_indices.npz`, and the folders `predictions/` and `checkpoints/`
 - `fold_<k>/*_all_subjects.csv`: the tables of all finished subjects in that fold
 - `*_all_folds.csv` and `*_mean_std_by_subject.csv`: all folds, and the mean and SD over folds per subject and model
 
@@ -233,6 +233,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the code style and how to work with t
     ├── config.py          <- Recording constants, Config and E2TConfig (the settings of a run)
     ├── dataset.py         <- Loads the step 3 output, builds targets, splits, scales
     ├── features.py        <- EEG filter bank, cropping and normalization
+    ├── provenance.py      <- The git commit and library versions saved with each result
     └── modeling
         ├── train.py       <- Command-line entry point
         ├── baselines.py   <- One function per baseline

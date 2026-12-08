@@ -16,6 +16,7 @@ from mtp.config import (
     MODEL_EEG_SAMPLES,
     TRAJ_FS,
 )
+from mtp.provenance import provenance
 
 log = logging.getLogger(__name__)
 
@@ -100,7 +101,11 @@ class ResultsLog:
             )
 
     def config_rows(self):
-        """Return the rows of the "config" sheet: recording constants, then all settings."""
+        """Return the rows of the "config" sheet.
+
+        These are the recording constants, all settings, and the git commit and library
+        versions from `mtp.provenance.provenance`.
+        """
         rows = [
             ("dim_names", ", ".join(self.dim_names)),
             ("eeg_fs", EEG_FS),
@@ -116,6 +121,7 @@ class ResultsLog:
             rows.append(
                 (f.name, value if isinstance(value, (int, float, str, bool)) else str(value))
             )
+        rows += [(name, str(value)) for name, value in provenance().items()]
         return rows
 
     def save(self, path):

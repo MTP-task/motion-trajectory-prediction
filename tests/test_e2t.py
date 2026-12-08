@@ -375,6 +375,9 @@ def test_controls_rerun_the_saved_models(tmp_path):
     assert all(group["axis"].tolist() == axes for _, group in metrics.groupby("model"))
     for name in ("run_config.json", "SUCCESS.json"):
         assert json.loads((subject_dir / name).read_text(encoding="utf-8"))["output_axes"] == axes
+    run_config = json.loads((subject_dir / "run_config.json").read_text(encoding="utf-8"))
+    assert run_config["versions"]["numpy"] == np.__version__
+    assert "git_commit" in run_config["versions"]
     predictions = subject_dir / "predictions" / "B1_MI_only_MI_test.npz"
     with np.load(predictions) as saved:
         assert saved["axes"].tolist() == axes
