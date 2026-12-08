@@ -43,6 +43,7 @@ import torch
 from mtp.config import E2TConfig, add_config_arguments, config_from_args
 from mtp.dataset import list_subjects
 from mtp.modeling.e2t import data as e2t_data
+from mtp.modeling.e2t import names
 from mtp.modeling.e2t.losses import KD_MODES
 from mtp.modeling.e2t.models import E2TStudent, E2TTeacher
 from mtp.modeling.e2t.results import (
@@ -220,8 +221,8 @@ def run_subject(cfg, subject, fold, fold_dir, device, tracker=None):
     if cfg.b1:
         set_seed(cfg.seed + SEED_MI_STAGE)
         model = fit("B1 MI-only", new_student(), mi_train, mi_val, "mi", cfg.mi_epochs, cfg.mi_lr)
-        results.evaluate("B1_MI_only", model, mi_test, "mi", "MI", mi, te_mi, device)
-        results.save_checkpoint("B1_MI_only", model, meta)
+        results.evaluate(names.B1_MI_ONLY, model, mi_test, "mi", "MI", mi, te_mi, device)
+        results.save_checkpoint(names.B1_MI_ONLY, model, meta)
         del model
         clean_memory()
 
@@ -236,13 +237,11 @@ def run_subject(cfg, subject, fold, fold_dir, device, tracker=None):
             cfg.me_epochs,
             cfg.me_lr,
         )
-        results.evaluate(
-            "ME_EEG_only_control", model, me_test, "me_control", "ME", me, te_me, device
-        )
+        results.evaluate(names.ME_EEG_ONLY, model, me_test, "me_control", "ME", me, te_me, device)
         set_seed(cfg.seed + SEED_MI_STAGE)
         model = fit("B2 MI fine-tune", model, mi_train, mi_val, "mi", cfg.mi_epochs, cfg.mi_lr)
-        results.evaluate("B2_ME_EEG_to_MI", model, mi_test, "mi", "MI", mi, te_mi, device)
-        results.save_checkpoint("B2_ME_EEG_to_MI", model, meta)
+        results.evaluate(names.B2_ME_TO_MI, model, mi_test, "mi", "MI", mi, te_mi, device)
+        results.save_checkpoint(names.B2_ME_TO_MI, model, meta)
         del model
         clean_memory()
 
@@ -252,8 +251,8 @@ def run_subject(cfg, subject, fold, fold_dir, device, tracker=None):
         "ME EEG+IMU teacher", teacher, me_train, me_val, "teacher", cfg.me_epochs, cfg.me_lr
     )
     teacher.eval().requires_grad_(False)
-    results.evaluate("ME_EEG_IMU_teacher", teacher, me_test, "teacher", "ME", me, te_me, device)
-    results.save_checkpoint("ME_EEG_IMU_teacher", teacher, meta, teacher=True)
+    results.evaluate(names.TEACHER, teacher, me_test, "teacher", "ME", me, te_me, device)
+    results.save_checkpoint(names.TEACHER, teacher, meta, teacher=True)
 
     for mode in KD_MODES:
         if not (cfg.feature_kd if mode == "feature" else cfg.new_kd):
@@ -270,11 +269,11 @@ def run_subject(cfg, subject, fold, fold_dir, device, tracker=None):
             teacher=teacher,
             mode=mode,
         )
-        results.evaluate(f"ME_KD_{mode}", model, me_test, "kd", "ME", me, te_me, device)
+        results.evaluate(names.KD_ON_ME[mode], model, me_test, "kd", "ME", me, te_me, device)
         # Distillation stops here: MI fine-tuning and testing use EEG and MI targets only.
         set_seed(cfg.seed + SEED_MI_STAGE)
         model = fit(f"{mode} KD -> MI", model, mi_train, mi_val, "mi", cfg.mi_epochs, cfg.mi_lr)
-        label = f"{mode.capitalize()}_KD_to_MI"
+        label = names.KD_TO_MI[mode]
         results.evaluate(label, model, mi_test, "mi", "MI", mi, te_mi, device)
         results.save_checkpoint(label, model, meta)
         del model

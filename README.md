@@ -252,6 +252,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the code style and how to work with t
             ├── data.py     <- Model input, cross-validation splits, sliding windows
             ├── training.py <- Training loop, prediction and scoring
             ├── results.py  <- Checkpoints, predictions, plots and CSV tables
+            ├── names.py    <- Model names in the results and their labels
             ├── tracking.py <- Optional logging to Weights & Biases
             ├── report.py   <- Summary tables and figures of a finished run
             └── controls.py <- No-EEG baselines and other-trial-EEG controls of a run

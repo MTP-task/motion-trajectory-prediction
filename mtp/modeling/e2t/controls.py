@@ -71,14 +71,13 @@ from mtp.modeling.e2t.data import (
     reconstruct,
     safe_std,
 )
+from mtp.modeling.e2t.names import ME_MODELS, MI_MODELS
 from mtp.modeling.e2t.report import paired_comparison
 from mtp.modeling.e2t.training import predict, score
 from mtp.modeling.experiment import resolve_device
 
 log = logging.getLogger(__name__)
 
-MI_MODELS = ("B1_MI_only", "B2_ME_EEG_to_MI", "Feature_KD_to_MI", "New_KD_to_MI")
-ME_MODELS = ("ME_EEG_only_control", "ME_EEG_IMU_teacher", "ME_KD_feature", "ME_KD_new")
 BASELINES = ("mean_trajectory", "class_template", "true_velocities")
 EEG_SWAPS = ("other_trial", "other_class")
 METRICS = ("r_mean", "residual_r", "class_accuracy", "rmse_mean", "mae_mean", "nrmse_mean")

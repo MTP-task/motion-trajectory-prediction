@@ -9,6 +9,7 @@ import torch
 
 import harness
 from mtp.config import E2TConfig, add_config_arguments, config_from_args
+from mtp.modeling.e2t import names
 from mtp.modeling.e2t.data import (
     ConditionData,
     TrialWindowDataset,
@@ -17,7 +18,7 @@ from mtp.modeling.e2t.data import (
     make_window_slices,
     reconstruct,
 )
-from mtp.modeling.e2t.losses import kd_student_loss, temporal_ccc
+from mtp.modeling.e2t.losses import KD_MODES, kd_student_loss, temporal_ccc
 from mtp.modeling.e2t.models import E2TStudent, E2TTeacher
 from mtp.modeling.e2t.results import check_output_axes
 from mtp.modeling.train_e2t import main
@@ -172,6 +173,11 @@ def test_model_shapes_and_teacher_eeg_features():
     _, other, _ = teacher(eeg, torch.zeros_like(imu), return_features=True)
     torch.testing.assert_close(features["shared"], other["shared"])
     assert not torch.allclose(features["contextual"], other["contextual"])
+
+
+def test_every_kd_mode_has_model_names():
+    assert set(names.KD_ON_ME) == set(names.KD_TO_MI) == set(KD_MODES)
+    assert set(names.LABELS) == {*names.MI_MODELS, *names.ME_MODELS}
 
 
 def test_temporal_ccc_penalizes_scale():

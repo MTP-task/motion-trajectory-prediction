@@ -10,6 +10,7 @@ modules:
 - `data`: model input, cross-validation splits and sliding windows.
 - `training`: the training loop, prediction and scoring.
 - `results`: checkpoints, predictions, plots and the CSV tables.
+- `names`: the model names in the results and their labels in tables and figures.
 - `tracking`: optional logging to Weights & Biases (``--wandb``).
 - `report`: summary tables and figures of a finished run
   (``python -m mtp.modeling.e2t.report``).

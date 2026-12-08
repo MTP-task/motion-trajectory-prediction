@@ -27,24 +27,19 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
-MI_MODELS = {
-    "B1_MI_only": "B1 MI-only",
-    "B2_ME_EEG_to_MI": "B2 ME→MI",
-    "Feature_KD_to_MI": "MI Feature KD",
-    "New_KD_to_MI": "MI New KD",
-}
-ME_MODELS = {
-    "ME_EEG_only_control": "ME EEG-only control",
-    "ME_EEG_IMU_teacher": "ME EEG+IMU teacher",
-    "ME_KD_feature": "ME Feature KD",
-    "ME_KD_new": "ME New KD",
-}
+from mtp.modeling.e2t import names
+
+# Model name -> label in the tables and figures.
+MI_MODELS = {name: names.LABELS[name] for name in names.MI_MODELS}
+ME_MODELS = {name: names.LABELS[name] for name in names.ME_MODELS}
+FEATURE_KD_TO_MI = names.KD_TO_MI["feature"]
+NEW_KD_TO_MI = names.KD_TO_MI["new"]
 # (better, worse): the first model's r minus the second's.
 MI_COMPARISONS = [
-    ("B2_ME_EEG_to_MI", "B1_MI_only"),
-    ("Feature_KD_to_MI", "B2_ME_EEG_to_MI"),
-    ("New_KD_to_MI", "B2_ME_EEG_to_MI"),
-    ("New_KD_to_MI", "Feature_KD_to_MI"),
+    (names.B2_ME_TO_MI, names.B1_MI_ONLY),
+    (FEATURE_KD_TO_MI, names.B2_ME_TO_MI),
+    (NEW_KD_TO_MI, names.B2_ME_TO_MI),
+    (NEW_KD_TO_MI, FEATURE_KD_TO_MI),
 ]
 
 
@@ -152,9 +147,9 @@ def paired_table(summary, task="MI", comparisons=MI_COMPARISONS):
         if not {a, b} <= set(per_subject["model"]):
             continue
         wide = _paired_scores(per_subject, "r_mean", a, b)
-        names = {**MI_MODELS, **ME_MODELS}
+        label = names.LABELS
         rows.append(
-            {"comparison": f"{names[a]} vs {names[b]}", **paired_comparison(wide[a], wide[b])}
+            {"comparison": f"{label[a]} vs {label[b]}", **paired_comparison(wide[a], wide[b])}
         )
     return pd.DataFrame(rows)
 
@@ -275,14 +270,14 @@ def make_report(results_dir):
     folds = summary["fold"].nunique()
     axis_figure(
         axes,
-        ["B1_MI_only", "B2_ME_EEG_to_MI"],
+        [names.B1_MI_ONLY, names.B2_ME_TO_MI],
         tests,
         f"E2T — MI — B1 MI-only vs B2 ME→MI ({n} subjects, {folds} folds)",
         out / "axes_MI_B1_vs_B2.png",
     )
     axis_figure(
         axes,
-        ["B2_ME_EEG_to_MI", "Feature_KD_to_MI", "New_KD_to_MI"],
+        [names.B2_ME_TO_MI, FEATURE_KD_TO_MI, NEW_KD_TO_MI],
         tests,
         f"E2T — MI — B2 ME→MI vs Feature KD vs New KD ({n} subjects, {folds} folds)",
         out / "axes_MI_B2_vs_KD.png",
