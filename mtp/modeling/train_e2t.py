@@ -105,6 +105,205 @@ def make_model(cfg, n_channels, out_dim, target_len, teacher=False):
     )
 
 
+class SubjectRun:
+    """The data, loaders and results of one subject in one fold, shared by every model.
+
+    Creating it loads the ME and MI data, splits the trials for the fold (saved in
+    ``split_indices.npz``), scales the targets and the IMU with the training trials,
+    makes the loaders and draws the initial weights that every student starts from.
+    Only the ME loaders carry the IMU, for the teacher.
+
+    Parameters
+    ----------
+    cfg : E2TConfig
+    subject : str
+    fold : int
+    outdir : Path
+        The subject's folder in the fold folder.
+    device : str
+    tracker : WandbTracker, optional
+        Also sends every epoch and the test scores to wandb.
+
+    Attributes
+    ----------
+    me, mi : ConditionData
+        The scaled data of each condition.
+    me_split, mi_split : tuple of ndarray
+        Training, validation and test trial indices of each condition.
+    results : SubjectResults
+    meta : dict
+        Settings saved with every checkpoint.
+    """
+
+    def __init__(self, cfg, subject, fold, outdir, device, tracker=None):
+        self.cfg = cfg
+        self.device = device
+        self.tracker = tracker
+        me = self.me = e2t_data.load_condition(cfg, subject, "ME")
+        mi = self.mi = e2t_data.load_condition(cfg, subject, "MI")
+        if me.X.shape[1] != mi.X.shape[1] or me.names != mi.names:
+            raise ValueError("ME and MI EEG channel/target definitions differ")
+        self.me_split = e2t_data.cv_split(me.ids, fold=fold, seed=cfg.seed, n_splits=cfg.n_folds)
+        self.mi_split = e2t_data.cv_split(mi.ids, fold=fold, seed=cfg.seed, n_splits=cfg.n_folds)
+        tr_me, va_me, te_me = self.me_split
+        tr_mi, va_mi, te_mi = self.mi_split
+        np.savez_compressed(
+            outdir / "split_indices.npz",
+            me_train=tr_me,
+            me_val=va_me,
+            me_test=te_me,
+            mi_train=tr_mi,
+            mi_val=va_mi,
+            mi_test=te_mi,
+        )
+
+        scaling = e2t_data.scale_condition_data(
+            me, mi, self.me_split, self.mi_split, cfg.target_scaler_mode
+        )
+        slices = e2t_data.make_window_slices(cfg, me.X.shape[-1], me.y.shape[1])
+        if mi.X.shape[-1] != me.X.shape[-1] or mi.y.shape[1] != me.y.shape[1]:
+            raise ValueError("ME / MI epoch time lengths do not match")
+        self.n_channels, self.out_dim = me.X.shape[1], me.y.shape[-1]
+        self.target_len = slices[0][3] - slices[0][2]
+        log.info(
+            "[%s fold %d] splits ME=%s, MI=%s, windows/trial=%d, output dimensions=%d",
+            subject,
+            fold,
+            [len(q) for q in self.me_split],
+            [len(q) for q in self.mi_split],
+            len(slices),
+            self.out_dim,
+        )
+
+        def loader(data, idx, imu=False, shuffle=False):
+            return e2t_data.make_loader(data, idx, slices, cfg.batch_size, imu, shuffle)
+
+        # (training, validation, test) loaders of each condition.
+        self.loaders = {
+            "ME": (
+                loader(me, tr_me, imu=True, shuffle=True),
+                loader(me, va_me, imu=True),
+                loader(me, te_me, imu=True),
+            ),
+            "MI": (loader(mi, tr_mi, shuffle=True), loader(mi, va_mi), loader(mi, te_mi)),
+        }
+
+        self.results = SubjectResults(cfg, subject, fold, outdir, scaling, slices, tracker)
+        self.meta = {
+            "fold": fold,
+            "n_folds": cfg.n_folds,
+            "target_stream": cfg.target_stream,
+            "output_axes": me.names,
+            "target_len": self.target_len,
+            **scaling,
+            "window_slices": slices,
+            "me_test_indices": te_me,
+            "mi_test_indices": te_mi,
+            "no_imu_inference": True,
+            "teacher_shared_feature": "EEG_pre_fusion",
+            "feature_comparator": "post_fusion_teacher_Transformer_vs_student_Transformer",
+        }
+
+        set_seed(cfg.seed + SEED_STUDENT_INIT)
+        self.student_init = {
+            k: v.detach().cpu().clone() for k, v in self.make_model().state_dict().items()
+        }
+
+    def make_model(self, teacher=False):
+        """Create a model with fresh random weights; see `make_model`."""
+        return make_model(self.cfg, self.n_channels, self.out_dim, self.target_len, teacher)
+
+    def new_student(self):
+        """Return an EEG-only student with the initial weights that every student shares."""
+        model = self.make_model()
+        model.load_state_dict(self.student_init)
+        return model
+
+    def fit(self, stage, model, condition, kind, teacher=None, mode=None):
+        """Train `model` on the training trials of `condition` ("ME" or "MI").
+
+        `stage` names the stage in ``training_history.csv``; `kind`, `teacher` and
+        `mode` are passed to `mtp.modeling.e2t.training.train`.
+        """
+        cfg = self.cfg
+        train_dl, val_dl, _ = self.loaders[condition]
+        epochs, lr = (
+            (cfg.me_epochs, cfg.me_lr) if condition == "ME" else (cfg.mi_epochs, cfg.mi_lr)
+        )
+        return train(
+            stage,
+            model,
+            train_dl,
+            val_dl,
+            cfg,
+            self.device,
+            self.results.history,
+            kind=kind,
+            epochs=epochs,
+            lr=lr,
+            teacher=teacher,
+            mode=mode,
+            log_epoch=self.tracker.log_epoch if self.tracker is not None else None,
+        )
+
+    def test(self, name, model, condition, kind):
+        """Score `model` on the test trials of `condition` and save its predictions."""
+        data, split = (self.me, self.me_split) if condition == "ME" else (self.mi, self.mi_split)
+        test_dl = self.loaders[condition][2]
+        self.results.evaluate(name, model, test_dl, kind, condition, data, split[2], self.device)
+
+    def save_checkpoint(self, name, model, teacher=False):
+        """Save the weights of `model` with `meta`."""
+        self.results.save_checkpoint(name, model, self.meta, teacher=teacher)
+
+
+def train_b1(run):
+    """B1: train a student on MI only."""
+    set_seed(run.cfg.seed + SEED_MI_STAGE)
+    model = run.fit("B1 MI-only", run.new_student(), "MI", "mi")
+    run.test(names.B1_MI_ONLY, model, "MI", "mi")
+    run.save_checkpoint(names.B1_MI_ONLY, model)
+    del model
+    clean_memory()
+
+
+def train_b2(run):
+    """B2: train a student on ME EEG (the EEG-only control), then fine-tune it on MI."""
+    set_seed(run.cfg.seed + SEED_ME_STAGE)
+    model = run.fit("B2 ME EEG-only", run.new_student(), "ME", "me_control")
+    run.test(names.ME_EEG_ONLY, model, "ME", "me_control")
+    set_seed(run.cfg.seed + SEED_MI_STAGE)
+    model = run.fit("B2 MI fine-tune", model, "MI", "mi")
+    run.test(names.B2_ME_TO_MI, model, "MI", "mi")
+    run.save_checkpoint(names.B2_ME_TO_MI, model)
+    del model
+    clean_memory()
+
+
+def train_teacher(run):
+    """Train the teacher on ME EEG and IMU, and return it frozen for distillation."""
+    set_seed(run.cfg.seed + SEED_ME_STAGE)
+    teacher = run.fit("ME EEG+IMU teacher", run.make_model(teacher=True), "ME", "teacher")
+    teacher.eval().requires_grad_(False)
+    run.test(names.TEACHER, teacher, "ME", "teacher")
+    run.save_checkpoint(names.TEACHER, teacher, teacher=True)
+    return teacher
+
+
+def train_kd_student(run, teacher, mode):
+    """Distill `teacher` into a student on ME with `mode`, then fine-tune it on MI."""
+    set_seed(run.cfg.seed + SEED_KD_STAGE)
+    model = run.fit(f"ME KD {mode}", run.new_student(), "ME", "kd", teacher=teacher, mode=mode)
+    run.test(names.KD_ON_ME[mode], model, "ME", "kd")
+    # Distillation stops here: MI fine-tuning and testing use EEG and MI targets only.
+    set_seed(run.cfg.seed + SEED_MI_STAGE)
+    model = run.fit(f"{mode} KD -> MI", model, "MI", "mi")
+    run.test(names.KD_TO_MI[mode], model, "MI", "mi")
+    run.save_checkpoint(names.KD_TO_MI[mode], model)
+    del model
+    clean_memory()
+
+
 def run_subject(cfg, subject, fold, fold_dir, device, tracker=None):
     """Train and test every model for one subject in one fold, and save the results.
 
@@ -132,156 +331,20 @@ def run_subject(cfg, subject, fold, fold_dir, device, tracker=None):
     (outdir / "SUCCESS.json").unlink(missing_ok=True)
     started = time.time()
 
-    me = e2t_data.load_condition(cfg, subject, "ME")
-    mi = e2t_data.load_condition(cfg, subject, "MI")
-    if me.X.shape[1] != mi.X.shape[1] or me.names != mi.names:
-        raise ValueError("ME and MI EEG channel/target definitions differ")
-    me_split = e2t_data.cv_split(me.ids, fold=fold, seed=cfg.seed, n_splits=cfg.n_folds)
-    mi_split = e2t_data.cv_split(mi.ids, fold=fold, seed=cfg.seed, n_splits=cfg.n_folds)
-    tr_me, va_me, te_me = me_split
-    tr_mi, va_mi, te_mi = mi_split
-    np.savez_compressed(
-        outdir / "split_indices.npz",
-        me_train=tr_me,
-        me_val=va_me,
-        me_test=te_me,
-        mi_train=tr_mi,
-        mi_val=va_mi,
-        mi_test=te_mi,
-    )
-
-    scaling = e2t_data.scale_condition_data(me, mi, me_split, mi_split, cfg.target_scaler_mode)
-    slices = e2t_data.make_window_slices(cfg, me.X.shape[-1], me.y.shape[1])
-    if mi.X.shape[-1] != me.X.shape[-1] or mi.y.shape[1] != me.y.shape[1]:
-        raise ValueError("ME / MI epoch time lengths do not match")
-    n_channels, out_dim = me.X.shape[1], me.y.shape[-1]
-    target_len = slices[0][3] - slices[0][2]
-    log.info(
-        "[%s fold %d] splits ME=%s, MI=%s, windows/trial=%d, output dimensions=%d",
-        subject,
-        fold,
-        [len(q) for q in me_split],
-        [len(q) for q in mi_split],
-        len(slices),
-        out_dim,
-    )
-
-    def loader(data, idx, imu=False, shuffle=False):
-        return e2t_data.make_loader(data, idx, slices, cfg.batch_size, imu, shuffle)
-
-    me_train = loader(me, tr_me, imu=True, shuffle=True)
-    me_val, me_test = loader(me, va_me, imu=True), loader(me, te_me, imu=True)
-    mi_train = loader(mi, tr_mi, shuffle=True)
-    mi_val, mi_test = loader(mi, va_mi), loader(mi, te_mi)
-
-    results = SubjectResults(cfg, subject, fold, outdir, scaling, slices, tracker)
-    meta = {
-        "fold": fold,
-        "n_folds": cfg.n_folds,
-        "target_stream": cfg.target_stream,
-        "output_axes": me.names,
-        "target_len": target_len,
-        **scaling,
-        "window_slices": slices,
-        "me_test_indices": te_me,
-        "mi_test_indices": te_mi,
-        "no_imu_inference": True,
-        "teacher_shared_feature": "EEG_pre_fusion",
-        "feature_comparator": "post_fusion_teacher_Transformer_vs_student_Transformer",
-    }
-
-    def fit(stage, model, train_dl, val_dl, kind, epochs, lr, teacher=None, mode=None):
-        return train(
-            stage,
-            model,
-            train_dl,
-            val_dl,
-            cfg,
-            device,
-            results.history,
-            kind=kind,
-            epochs=epochs,
-            lr=lr,
-            teacher=teacher,
-            mode=mode,
-            log_epoch=tracker.log_epoch if tracker is not None else None,
-        )
-
-    def new_student():
-        model = make_model(cfg, n_channels, out_dim, target_len)
-        model.load_state_dict(common_init)
-        return model
-
-    set_seed(cfg.seed + SEED_STUDENT_INIT)
-    common_init = {
-        k: v.detach().cpu().clone()
-        for k, v in make_model(cfg, n_channels, out_dim, target_len).state_dict().items()
-    }
-
+    run = SubjectRun(cfg, subject, fold, outdir, device, tracker)
     if cfg.b1:
-        set_seed(cfg.seed + SEED_MI_STAGE)
-        model = fit("B1 MI-only", new_student(), mi_train, mi_val, "mi", cfg.mi_epochs, cfg.mi_lr)
-        results.evaluate(names.B1_MI_ONLY, model, mi_test, "mi", "MI", mi, te_mi, device)
-        results.save_checkpoint(names.B1_MI_ONLY, model, meta)
-        del model
-        clean_memory()
-
+        train_b1(run)
     if cfg.b2:
-        set_seed(cfg.seed + SEED_ME_STAGE)
-        model = fit(
-            "B2 ME EEG-only",
-            new_student(),
-            me_train,
-            me_val,
-            "me_control",
-            cfg.me_epochs,
-            cfg.me_lr,
-        )
-        results.evaluate(names.ME_EEG_ONLY, model, me_test, "me_control", "ME", me, te_me, device)
-        set_seed(cfg.seed + SEED_MI_STAGE)
-        model = fit("B2 MI fine-tune", model, mi_train, mi_val, "mi", cfg.mi_epochs, cfg.mi_lr)
-        results.evaluate(names.B2_ME_TO_MI, model, mi_test, "mi", "MI", mi, te_mi, device)
-        results.save_checkpoint(names.B2_ME_TO_MI, model, meta)
-        del model
-        clean_memory()
-
-    set_seed(cfg.seed + SEED_ME_STAGE)
-    teacher = make_model(cfg, n_channels, out_dim, target_len, teacher=True)
-    teacher = fit(
-        "ME EEG+IMU teacher", teacher, me_train, me_val, "teacher", cfg.me_epochs, cfg.me_lr
-    )
-    teacher.eval().requires_grad_(False)
-    results.evaluate(names.TEACHER, teacher, me_test, "teacher", "ME", me, te_me, device)
-    results.save_checkpoint(names.TEACHER, teacher, meta, teacher=True)
-
+        train_b2(run)
+    teacher = train_teacher(run)
+    kd_enabled = {"feature": cfg.feature_kd, "new": cfg.new_kd}
     for mode in KD_MODES:
-        if not (cfg.feature_kd if mode == "feature" else cfg.new_kd):
-            continue
-        set_seed(cfg.seed + SEED_KD_STAGE)
-        model = fit(
-            f"ME KD {mode}",
-            new_student(),
-            me_train,
-            me_val,
-            "kd",
-            cfg.me_epochs,
-            cfg.me_lr,
-            teacher=teacher,
-            mode=mode,
-        )
-        results.evaluate(names.KD_ON_ME[mode], model, me_test, "kd", "ME", me, te_me, device)
-        # Distillation stops here: MI fine-tuning and testing use EEG and MI targets only.
-        set_seed(cfg.seed + SEED_MI_STAGE)
-        model = fit(f"{mode} KD -> MI", model, mi_train, mi_val, "mi", cfg.mi_epochs, cfg.mi_lr)
-        label = names.KD_TO_MI[mode]
-        results.evaluate(label, model, mi_test, "mi", "MI", mi, te_mi, device)
-        results.save_checkpoint(label, model, meta)
-        del model
-        clean_memory()
+        if kd_enabled[mode]:
+            train_kd_student(run, teacher, mode)
 
-    results.save(time.time() - started)
-    log.info("[%s] finished. %d train/test condition rows.", subject, len(results.summary))
-    return results
+    run.results.save(time.time() - started)
+    log.info("[%s] finished. %d train/test condition rows.", subject, len(run.results.summary))
+    return run.results
 
 
 def run_subject_logged(cfg, subject, fold, fold_dir, device):
