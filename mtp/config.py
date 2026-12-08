@@ -19,7 +19,7 @@ output goes in ``PROCESSED_DATA_DIR`` and the results in ``REPORTS_DIR``.
 
 `Config` holds the settings of one run of the baselines and `E2TConfig` those of the E2T
 knowledge-distillation experiment. Every setting can also be given on the command line;
-see ``python -m mtp.modeling.train --help`` and ``python -m mtp.modeling.train_e2t --help``.
+see ``python -m mtp.modeling.baselines.train --help`` and ``python -m mtp.modeling.train_e2t --help``.
 """
 
 import argparse
@@ -116,7 +116,7 @@ class Config:
     results_dir : Path
         Folder for the Excel results and log files.
     baselines : list of int
-        Baselines to run, from 0 to 7. `mtp.modeling.baselines` describes each one.
+        Baselines to run, from 0 to 7. `mtp.modeling.baselines.baselines` describes each one.
     target_stream : str
         Which velocities the models predict. "shoulder", "elbow" or "wrist" gives the x,
         y and z velocity of one joint (3 outputs), and "imu" the 6 IMU rotation

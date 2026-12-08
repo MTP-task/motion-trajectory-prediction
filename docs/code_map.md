@@ -4,25 +4,25 @@ This page links each step of the method in the README to the code that does it a
 
 All paths are relative to the repository root. Tests marked "golden" are checked by the golden tests (see the end of this page).
 
-## Baselines: `python -m mtp.modeling.train`
+## Baselines: `python -m mtp.modeling.baselines.train`
 
 | Step | Code | Checked by |
 |---|---|---|
-| Read the settings from the command line | `Config` in [mtp/config.py](../mtp/config.py); `main` in [mtp/modeling/train.py](../mtp/modeling/train.py) | [test_config.py](../tests/test_config.py), [test_cli.py](../tests/test_cli.py) |
+| Read the settings from the command line | `Config` in [mtp/config.py](../mtp/config.py); `main` in [mtp/modeling/baselines/train.py](../mtp/modeling/baselines/train.py) | [test_config.py](../tests/test_config.py), [test_cli.py](../tests/test_cli.py) |
 | Find and load the step 3 files of a subject | `find_data_file`, `load_eeg_and_trajectory` and `load_labels_clean` in [mtp/dataset.py](../mtp/dataset.py) | `test_find_data_file_in_both_layouts`, `test_wrist_reads_the_wirst_key` |
 | Build the targets (the chosen joints and axes) and the ball of each trial | `build_target_sequence` in [mtp/dataset.py](../mtp/dataset.py) | `test_target_streams`, `test_all_kin_order_and_names`, `test_unknown_label_is_rejected` |
 | Split the trials into 70% training, 15% validation and 15% test, with the same proportion of balls in each | `stratified_split_indices` in [mtp/dataset.py](../mtp/dataset.py) | `test_split_is_stratified_and_disjoint` |
 | Filter the EEG into six bands, extract 0–5 s, z-score and clip | `make_eeg_input` in [mtp/features.py](../mtp/features.py) | `test_filter_edge_effects_fall_outside_the_model_window` (bands from 1 Hz up; see the README for the slow band) |
-| Scale the IMU and the targets with the training trials only | `_normalize_imu` in [mtp/dataset.py](../mtp/dataset.py); `fit_target_scaler`, called by `Experiment` in [mtp/modeling/experiment.py](../mtp/modeling/experiment.py) | `test_scaling_uses_only_the_training_trials` in [test_data.py](../tests/test_data.py) |
+| Scale the IMU and the targets with the training trials only | `_normalize_imu` in [mtp/dataset.py](../mtp/dataset.py); `fit_target_scaler`, called by `Experiment` in [mtp/modeling/baselines/experiment.py](../mtp/modeling/baselines/experiment.py) | `test_scaling_uses_only_the_training_trials` in [test_data.py](../tests/test_data.py) |
 | Make the batches; MI has no IMU | `make_loaders` in [mtp/dataset.py](../mtp/dataset.py), called by `Experiment` | `test_mi_has_no_imu_and_only_training_is_shuffled` |
-| Baseline 0: linear regression from time-lagged EEG | `make_time_lagged_linear_features` and `run_baseline0_linear` in [mtp/modeling/linear.py](../mtp/modeling/linear.py) | `test_lag_features_average_the_right_windows`, `test_lag_windows_before_the_crop_are_zero` |
-| Baselines 1 to 7 | One function each in [mtp/modeling/baselines.py](../mtp/modeling/baselines.py): `baseline_1`, `baseline_2`, `fusion_baseline` (3, 6 and 7), `baseline_4`, `baseline_5` | golden |
-| The parts of the deep models | `EEGEncoder` and `IMUEncoder` in [encoders.py](../mtp/modeling/encoders.py); the fusion blocks in [fusion.py](../mtp/modeling/fusion.py); the whole models in [models.py](../mtp/modeling/models.py) | `test_eeg_only_shapes`, `test_fusion_model_with_zero_imu`, `test_teacher_student_models_share_one_interface` |
-| What each training stage computes per batch | [mtp/modeling/objectives.py](../mtp/modeling/objectives.py) | golden |
-| The training loop, with early stopping on the validation loss | `fit` and `EarlyStopping` in [mtp/modeling/trainers.py](../mtp/modeling/trainers.py) | `test_early_stopping_keeps_the_best_weights` |
-| The loss: Huber loss plus a weight times (1 − r) | `SequenceRegressionLoss` in [mtp/modeling/metrics.py](../mtp/modeling/metrics.py) | `test_regression_loss_is_zero_for_a_perfect_prediction` |
+| Baseline 0: linear regression from time-lagged EEG | `make_time_lagged_linear_features` and `run_baseline0_linear` in [mtp/modeling/baselines/linear.py](../mtp/modeling/baselines/linear.py) | `test_lag_features_average_the_right_windows`, `test_lag_windows_before_the_crop_are_zero` |
+| Baselines 1 to 7 | One function each in [mtp/modeling/baselines/baselines.py](../mtp/modeling/baselines/baselines.py): `baseline_1`, `baseline_2`, `fusion_baseline` (3, 6 and 7), `baseline_4`, `baseline_5` | golden |
+| The parts of the deep models | `EEGEncoder` and `IMUEncoder` in [encoders.py](../mtp/modeling/baselines/encoders.py); the fusion blocks in [fusion.py](../mtp/modeling/baselines/fusion.py); the whole models in [models.py](../mtp/modeling/baselines/models.py) | `test_eeg_only_shapes`, `test_fusion_model_with_zero_imu`, `test_teacher_student_models_share_one_interface` |
+| What each training stage computes per batch | [mtp/modeling/baselines/objectives.py](../mtp/modeling/baselines/objectives.py) | golden |
+| The training loop, with early stopping on the validation loss | `fit` and `EarlyStopping` in [mtp/modeling/baselines/training.py](../mtp/modeling/baselines/training.py) | `test_early_stopping_keeps_the_best_weights` |
+| The loss: Huber loss plus a weight times (1 − r) | `SequenceRegressionLoss` in [mtp/modeling/baselines/losses.py](../mtp/modeling/baselines/losses.py) | `test_regression_loss_is_zero_for_a_perfect_prediction` |
 | The scores: r, RMSE and MAE | `compute_metrics_np` in [mtp/modeling/metrics.py](../mtp/modeling/metrics.py) | `test_metrics_match_numpy`, `test_constant_prediction_has_zero_correlation` |
-| Save the Excel results | `ResultsLog` in [mtp/modeling/results.py](../mtp/modeling/results.py) | golden |
+| Save the Excel results | `ResultsLog` in [mtp/modeling/baselines/results.py](../mtp/modeling/baselines/results.py) | golden |
 
 ## E2T experiment: `python -m mtp.modeling.train_e2t`
 

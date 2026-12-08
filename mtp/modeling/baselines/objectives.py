@@ -1,7 +1,7 @@
 """What each training stage computes for one batch.
 
 An objective takes a model and a batch and returns the loss to optimize together with
-the predictions to score. The training loop in `mtp.modeling.trainers` is the same for
+the predictions to score. The training loop in `mtp.modeling.baselines.training` is the same for
 every baseline; only the objective changes.
 
 Batches come from `mtp.dataset.make_loader`. EEG-only loaders give (eeg, y, target_id,
@@ -17,7 +17,7 @@ import torch
 from torch import nn
 
 from mtp.config import IMU_DIM, TARGET_LEN
-from mtp.modeling.metrics import proto_alignment_loss
+from mtp.modeling.baselines.losses import proto_alignment_loss
 
 
 @dataclass

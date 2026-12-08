@@ -21,7 +21,7 @@ from mtp.features import (
     make_eeg_input,
     zscore_epochs_per_channel,
 )
-from mtp.modeling.experiment import Experiment
+from mtp.modeling.baselines.experiment import Experiment
 
 
 @pytest.mark.parametrize("layout", ["flat", "subfolders"])

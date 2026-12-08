@@ -5,7 +5,7 @@ import argparse
 import pytest
 
 from mtp.config import Config, add_config_arguments, config_from_args
-from mtp.modeling.train import main
+from mtp.modeling.baselines.train import main
 
 
 def parse(*argv):

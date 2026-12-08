@@ -21,7 +21,7 @@ The raw recordings are processed in four steps. The first three are Jupyter note
 | 1 | `notebooks/step1_ICA_Epoch.ipynb` | Filters the EEG (0.1 to 50 Hz, 50 Hz notch), re-references it to two external electrodes, cuts epochs around movement onset and removes artifacts such as eye movements and muscle activity with ICA |
 | 2 | `notebooks/step2_LabelNoiseRemoval.ipynb` | Converts the camera positions into joint velocities, filters them and removes real reaches with jerky movement |
 | 3 | `notebooks/step3_get_epoch_label.ipynb` | Aligns the EEG epochs with the velocities trial by trial and saves both, with the target labels |
-| 4 | `python -m mtp.modeling.train` | Builds the model input, trains and tests the baselines, and saves the results |
+| 4 | `python -m mtp.modeling.baselines.train` | Builds the model input, trains and tests the baselines, and saves the results |
 
 In step 4, the EEG of each trial (−2 to 7 s around movement onset) is split into six frequency bands: 0.5–1, 1–4, 4–8, 8–13, 13–30 and 30–45 Hz. Each band is filtered over the whole epoch before the 0–5 s window is extracted, so the edge effects of the filter fall outside the window that the model uses. This holds for the bands from 1 Hz up. For the slowest band (0.5–1 Hz), 2 s of EEG on each side of the window is too short, so this band is still distorted inside the window, most at its start (by about 1 SD in a test with random noise). Each band is then normalized per trial and channel.
 
@@ -44,7 +44,7 @@ Each baseline tests one idea:
 | 6 | Baseline 3 with cross-attention between EEG and IMU | yes |
 | 7 | Baseline 3 with self-attention over the fused features | yes |
 
-`mtp/modeling/baselines.py` describes each one in more detail.
+`mtp/modeling/baselines/baselines.py` describes each one in more detail.
 
 ### Training and scoring
 
@@ -91,11 +91,13 @@ The recordings are not in this repository. Put the output of step 3 in `data/pro
 From the repository root:
 
 ```bash
-python -m mtp.modeling.train                                 # subject s026, the default baselines
-python -m mtp.modeling.train --subject s008 s009 --baselines 3 6 7
-python -m mtp.modeling.train --subject all --skip-existing   # every subject; skips finished subjects
-python -m mtp.modeling.train --data-dir D:/MTP_task/model    # all files in one folder
+python -m mtp.modeling.baselines.train                                 # subject s026, the default baselines
+python -m mtp.modeling.baselines.train --subject s008 s009 --baselines 3 6 7
+python -m mtp.modeling.baselines.train --subject all --skip-existing   # every subject; skips finished subjects
+python -m mtp.modeling.baselines.train --data-dir D:/MTP_task/model    # all files in one folder
 ```
+
+The older command `python -m mtp.modeling.train` runs the same code.
 
 Every setting, from the number of epochs to the loss weights, can be changed on the command line; `--help` lists them with their defaults.
 
@@ -234,19 +236,23 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the code style and how to work with t
     ├── dataset.py         <- Loads the step 3 output, builds targets, splits, scales
     ├── features.py        <- EEG filter bank, cropping and normalization
     ├── provenance.py      <- The git commit and library versions saved with each result
-    └── modeling
-        ├── train.py       <- Command-line entry point
-        ├── baselines.py   <- One function per baseline
-        ├── experiment.py  <- Data, loaders and results shared by the baselines of a subject
-        ├── objectives.py  <- What each training stage computes per batch
-        ├── trainers.py    <- The training loop
-        ├── models.py      <- The model of each deep baseline
-        ├── encoders.py    <- EEG and IMU encoders
-        ├── fusion.py      <- Blocks that fuse EEG and IMU features
-        ├── metrics.py     <- Losses and scores
-        ├── linear.py      <- Baseline 0
-        ├── results.py     <- Result tables and the Excel export
+    └── modeling           <- One folder per experiment, and the code they share
+        ├── metrics.py     <- Scores: r, RMSE and MAE
+        ├── device.py      <- Chooses the CPU or the GPU
+        ├── train.py       <- The older command of the baselines; runs baselines/train.py
         ├── train_e2t.py   <- Command-line entry point of the E2T experiment
+        ├── baselines
+        │   ├── train.py       <- Command-line entry point
+        │   ├── baselines.py   <- One function per baseline
+        │   ├── experiment.py  <- Data, loaders and results shared by the baselines of a subject
+        │   ├── objectives.py  <- What each training stage computes per batch
+        │   ├── training.py    <- The training loop
+        │   ├── losses.py      <- Regression loss and prototype alignment loss
+        │   ├── models.py      <- The model of each deep baseline
+        │   ├── encoders.py    <- EEG and IMU encoders
+        │   ├── fusion.py      <- Blocks that fuse EEG and IMU features
+        │   ├── linear.py      <- Baseline 0
+        │   └── results.py     <- Result tables and the Excel export
         └── e2t
             ├── models.py   <- E2T, its EEG-only student and its EEG+IMU teacher
             ├── losses.py   <- Regression loss and the two distillation losses

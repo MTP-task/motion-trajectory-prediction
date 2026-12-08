@@ -1,7 +1,7 @@
 """Helpers shared by the tests: mock data, running the pipelines, and comparing results.
 
 The pipelines run in a subprocess through their command line, as
-``python -m mtp.modeling.train ...`` (the baselines) or
+``python -m mtp.modeling.baselines.train ...`` (the baselines) or
 ``python -m mtp.modeling.train_e2t ...`` (the E2T experiment).
 """
 
@@ -110,7 +110,7 @@ def run_package(data_dir):
     return run_cli(mock_cli_args(data_dir))
 
 
-def run_cli(args, check=True, gpu=False, module="mtp.modeling.train"):
+def run_cli(args, check=True, gpu=False, module="mtp.modeling.baselines.train"):
     """Run ``python -m <module>`` with `args` and return the finished process.
 
     Parameters
@@ -123,7 +123,7 @@ def run_cli(args, check=True, gpu=False, module="mtp.modeling.train"):
         Let the run see the GPU. By default it is hidden, because the golden results
         are CPU results.
     module : str
-        "mtp.modeling.train" for the baselines, "mtp.modeling.train_e2t" for E2T.
+        "mtp.modeling.baselines.train" for the baselines, "mtp.modeling.train_e2t" for E2T.
     """
     env = {**os.environ, "PYTHONIOENCODING": "utf-8"}
     if not gpu:

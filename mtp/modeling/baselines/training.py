@@ -1,6 +1,6 @@
 """The training loop shared by every deep baseline.
 
-What differs between baselines is the objective (see `mtp.modeling.objectives`); the
+What differs between baselines is the objective (see `mtp.modeling.baselines.objectives`); the
 loop, optimizer, learning-rate schedule and early stopping are the same for all of them.
 """
 
@@ -126,7 +126,7 @@ def run_epoch(
     loader : DataLoader
         Batches from `mtp.dataset.make_loader`.
     objective : callable
-        One of the objectives in `mtp.modeling.objectives`.
+        One of the objectives in `mtp.modeling.baselines.objectives`.
     scaler : dict
         Target scaler, used to score predictions in their original units.
     dim_names : list of str
@@ -200,7 +200,7 @@ def fit(
     train_loader, val_loader : DataLoader
         Training and validation batches.
     objective : callable
-        One of the objectives in `mtp.modeling.objectives`.
+        One of the objectives in `mtp.modeling.baselines.objectives`.
     scaler : dict
         Target scaler, used to score predictions in their original units.
     dim_names : list of str

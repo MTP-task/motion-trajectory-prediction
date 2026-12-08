@@ -42,6 +42,7 @@ import torch
 
 from mtp.config import E2TConfig, add_config_arguments, config_from_args
 from mtp.dataset import list_subjects
+from mtp.modeling.device import resolve_device
 from mtp.modeling.e2t import data as e2t_data
 from mtp.modeling.e2t import names
 from mtp.modeling.e2t.losses import KD_MODES
@@ -54,7 +55,6 @@ from mtp.modeling.e2t.results import (
 )
 from mtp.modeling.e2t.tracking import WandbTracker
 from mtp.modeling.e2t.training import train
-from mtp.modeling.experiment import resolve_device
 
 log = logging.getLogger(__name__)
 

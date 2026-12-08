@@ -1,7 +1,7 @@
 """The models of the deep baselines.
 
-Each model combines the encoders in `mtp.modeling.encoders`, the fusion blocks in
-`mtp.modeling.fusion` and a `SeqHead` that turns features into velocities of shape
+Each model combines the encoders in `mtp.modeling.baselines.encoders`, the fusion
+blocks in `mtp.modeling.baselines.fusion` and a `SeqHead` that turns features into velocities of shape
 (batch, 150, n_outputs).
 
 - `EEGOnlyModel`: Baselines 1 and 2.
@@ -13,8 +13,8 @@ Each model combines the encoders in `mtp.modeling.encoders`, the fusion blocks i
 from torch import nn
 
 from mtp.config import IMU_DIM
-from mtp.modeling.encoders import EEGEncoder, IMUEncoder
-from mtp.modeling.fusion import ConcatFusion, LagAwareFusion, make_fusion_block
+from mtp.modeling.baselines.encoders import EEGEncoder, IMUEncoder
+from mtp.modeling.baselines.fusion import ConcatFusion, LagAwareFusion, make_fusion_block
 
 
 class SeqHead(nn.Module):

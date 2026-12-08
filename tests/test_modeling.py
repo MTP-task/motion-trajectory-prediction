@@ -5,18 +5,19 @@ import pytest
 import torch
 
 from mtp.config import TARGET_LEN
-from mtp.modeling.encoders import linear_resample_matrix
-from mtp.modeling.linear import make_time_lagged_linear_features
-from mtp.modeling.metrics import SequenceRegressionLoss, compute_metrics_np, sequence_corrcoef
-from mtp.modeling.models import (
+from mtp.modeling.baselines.encoders import linear_resample_matrix
+from mtp.modeling.baselines.linear import make_time_lagged_linear_features
+from mtp.modeling.baselines.losses import SequenceRegressionLoss
+from mtp.modeling.baselines.models import (
     DistillationSimpleModel,
     EEGOnlyModel,
     FullPrivilegedModel,
     FusionModel,
     freeze_all_except,
 )
-from mtp.modeling.objectives import fusion_zero_imu
-from mtp.modeling.trainers import EarlyStopping
+from mtp.modeling.baselines.objectives import fusion_zero_imu
+from mtp.modeling.baselines.training import EarlyStopping
+from mtp.modeling.metrics import compute_metrics_np, sequence_corrcoef
 
 DIMS = {"n_bands": 2, "n_channels": 4, "out_dim": 9}
 

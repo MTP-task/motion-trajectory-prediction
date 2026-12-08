@@ -11,7 +11,7 @@ import math
 import torch
 from torch import nn
 
-from mtp.modeling.encoders import TCNBlock
+from mtp.modeling.baselines.encoders import TCNBlock
 
 
 class ConcatFusion(nn.Module):

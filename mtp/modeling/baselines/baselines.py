@@ -24,16 +24,16 @@ from functools import partial
 import logging
 
 from mtp.config import N_TARGETS, TARGET_LEN
-from mtp.modeling.experiment import Experiment
-from mtp.modeling.linear import run_baseline0_linear
-from mtp.modeling.models import (
+from mtp.modeling.baselines.experiment import Experiment
+from mtp.modeling.baselines.linear import run_baseline0_linear
+from mtp.modeling.baselines.models import (
     DistillationSimpleModel,
     EEGOnlyModel,
     FullPrivilegedModel,
     FusionModel,
     freeze_all_except,
 )
-from mtp.modeling.objectives import (
+from mtp.modeling.baselines.objectives import (
     PrototypeAlignedStudent,
     Supervised,
     TeacherStudent,
@@ -42,7 +42,7 @@ from mtp.modeling.objectives import (
     fusion_real_imu,
     fusion_zero_imu,
 )
-from mtp.modeling.trainers import compute_me_prototypes
+from mtp.modeling.baselines.training import compute_me_prototypes
 
 log = logging.getLogger(__name__)
 

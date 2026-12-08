@@ -48,6 +48,15 @@ def test_options_run_end_to_end(tmp_path, extra):
     assert "RESULT" in (out / "baseline_results_mock_multihead.log").read_text(encoding="utf-8")
 
 
+def test_older_command_runs_the_same_code():
+    """``python -m mtp.modeling.train`` is kept so that existing scripts keep working."""
+    older = harness.run_cli(["--help"], module="mtp.modeling.train")
+    current = harness.run_cli(["--help"], module="mtp.modeling.baselines.train")
+    assert "--baselines" in current.stdout
+    # The usage text names the module, so only the text after it is compared.
+    assert older.stdout.split("\n\n", 1)[1] == current.stdout.split("\n\n", 1)[1]
+
+
 def test_subfolder_layout_and_subject_all(tmp_path):
     harness.write_mock_data(tmp_path, subject="s001", layout="subfolders")
     proc = run(tmp_path, "--subject", "all", "--baselines", "0")

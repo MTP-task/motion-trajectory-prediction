@@ -63,6 +63,7 @@ import torch
 
 from mtp.config import N_TARGETS, E2TConfig
 from mtp.dataset import find_data_file, load_labels_clean
+from mtp.modeling.device import resolve_device
 from mtp.modeling.e2t.data import (
     ConditionData,
     build_e2t_targets,
@@ -74,7 +75,6 @@ from mtp.modeling.e2t.data import (
 from mtp.modeling.e2t.names import ME_MODELS, MI_MODELS
 from mtp.modeling.e2t.report import paired_comparison
 from mtp.modeling.e2t.training import predict, score
-from mtp.modeling.experiment import resolve_device
 
 log = logging.getLogger(__name__)
 

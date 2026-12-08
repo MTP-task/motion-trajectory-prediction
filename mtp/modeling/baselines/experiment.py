@@ -15,9 +15,9 @@ from mtp.dataset import (
     normalize_targets,
     prepare_dataset,
 )
-from mtp.modeling.metrics import SequenceRegressionLoss
-from mtp.modeling.results import ResultsLog
-from mtp.modeling.trainers import TrainConfig, fit, run_epoch
+from mtp.modeling.baselines.losses import SequenceRegressionLoss
+from mtp.modeling.baselines.results import ResultsLog
+from mtp.modeling.baselines.training import TrainConfig, fit, run_epoch
 
 log = logging.getLogger(__name__)
 
@@ -50,13 +50,6 @@ def set_deterministic(enabled: bool):
     torch.use_deterministic_algorithms(enabled)
     torch.backends.cudnn.benchmark = False
     torch.backends.cudnn.deterministic = enabled
-
-
-def resolve_device(device: str) -> str:
-    """Turn "auto" into "cuda" when a GPU is available and into "cpu" otherwise."""
-    if device == "auto":
-        return "cuda" if torch.cuda.is_available() else "cpu"
-    return device
 
 
 class Experiment:
@@ -162,7 +155,7 @@ class Experiment:
             For example ``self.mi_loaders``: the model trains on ``loaders.train`` and
             stops early based on ``loaders.val``.
         objective : callable
-            One of the objectives in `mtp.modeling.objectives`.
+            One of the objectives in `mtp.modeling.baselines.objectives`.
         train_cfg : TrainConfig
             Usually ``self.pretrain`` or ``self.finetune``.
         """
