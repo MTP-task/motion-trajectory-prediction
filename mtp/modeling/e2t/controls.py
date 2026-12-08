@@ -61,9 +61,10 @@ import numpy as np
 import pandas as pd
 import torch
 
-from mtp.config import N_TARGETS, E2TConfig
+from mtp.config import N_TARGETS
 from mtp.dataset import find_data_file, load_labels_clean
 from mtp.modeling.device import resolve_device
+from mtp.modeling.e2t.config import E2TConfig
 from mtp.modeling.e2t.data import (
     ConditionData,
     build_e2t_targets,

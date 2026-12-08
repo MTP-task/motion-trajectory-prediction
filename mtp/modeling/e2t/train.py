@@ -40,11 +40,12 @@ import numpy as np
 import pandas as pd
 import torch
 
-from mtp.config import E2TConfig, add_config_arguments, config_from_args
+from mtp.config import add_config_arguments, config_from_args
 from mtp.dataset import list_subjects
 from mtp.modeling.device import resolve_device
 from mtp.modeling.e2t import data as e2t_data
 from mtp.modeling.e2t import names
+from mtp.modeling.e2t.config import E2TConfig
 from mtp.modeling.e2t.losses import KD_MODES
 from mtp.modeling.e2t.models import E2TStudent, E2TTeacher
 from mtp.modeling.e2t.results import (
@@ -392,7 +393,7 @@ def build_parser():
     parser.add_argument(
         "--fail-fast", action="store_true", help="stop at the first subject that fails"
     )
-    add_config_arguments(parser, config_cls=E2TConfig)
+    add_config_arguments(parser, E2TConfig)
     return parser
 
 
@@ -463,7 +464,7 @@ def main(argv=None):
     parser = build_parser()
     args = parser.parse_args(argv)
     try:
-        cfg = config_from_args(args, config_cls=E2TConfig)
+        cfg = config_from_args(args, E2TConfig)
         check_output_axes(cfg.results_dir, cfg.output_axes)
     except (ValueError, TypeError) as err:
         parser.error(str(err))

@@ -234,7 +234,8 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the code style and how to work with t
 │   └── test_*.py
 │
 └── mtp                    <- The Python package
-    ├── config.py          <- Recording constants, Config and E2TConfig (the settings of a run)
+    ├── config.py          <- Recording constants, folders, and the helpers that turn
+    │                         settings into command-line options
     ├── dataset.py         <- Loads the step 3 output, builds targets, splits, scales
     ├── features.py        <- EEG filter bank, cropping and normalization
     ├── provenance.py      <- The git commit and library versions saved with each result
@@ -245,6 +246,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the code style and how to work with t
         ├── train_e2t.py   <- The older command of the E2T experiment; runs e2t/train.py
         ├── baselines
         │   ├── train.py       <- Command-line entry point
+        │   ├── config.py      <- Settings of a run (Config)
         │   ├── baselines.py   <- One function per baseline
         │   ├── experiment.py  <- Data, loaders and results shared by the baselines of a subject
         │   ├── objectives.py  <- What each training stage computes per batch
@@ -257,6 +259,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the code style and how to work with t
         │   └── results.py     <- Result tables and the Excel export
         └── e2t
             ├── train.py    <- Command-line entry point
+            ├── config.py   <- Settings of a run (E2TConfig)
             ├── models.py   <- E2T, its EEG-only student and its EEG+IMU teacher
             ├── losses.py   <- Regression loss and the two distillation losses
             ├── data.py     <- Model input, cross-validation splits, sliding windows

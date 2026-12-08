@@ -24,9 +24,10 @@ import logging
 import sys
 import time
 
-from mtp.config import Config, add_config_arguments, config_from_args
+from mtp.config import add_config_arguments, config_from_args
 from mtp.dataset import list_subjects
 from mtp.modeling.baselines.baselines import BASELINES
+from mtp.modeling.baselines.config import Config
 from mtp.modeling.baselines.experiment import Experiment, set_deterministic, set_seed
 from mtp.modeling.device import resolve_device
 
@@ -110,11 +111,11 @@ def main(argv=None):
         action="store_true",
         help="skip subjects whose results file already exists in --results-dir",
     )
-    add_config_arguments(parser)
+    add_config_arguments(parser, Config)
     args = parser.parse_args(argv)
 
     try:
-        base_cfg = config_from_args(args)
+        base_cfg = config_from_args(args, Config)
     except (ValueError, TypeError) as err:
         parser.error(str(err))
 

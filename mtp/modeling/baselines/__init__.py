@@ -3,6 +3,7 @@
 It has these modules:
 
 - `train`: the command line, which runs the selected baselines for each subject.
+- `config`: the settings of a run, `Config`.
 - `experiment`: the data, loaders, training settings and results of one subject,
   shared by every baseline.
 - `baselines`: one function per baseline; it describes each one.

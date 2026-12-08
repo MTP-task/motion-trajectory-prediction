@@ -8,7 +8,7 @@ All paths are relative to the repository root. Tests marked "golden" are checked
 
 | Step | Code | Checked by |
 |---|---|---|
-| Read the settings from the command line | `Config` in [mtp/config.py](../mtp/config.py); `main` in [mtp/modeling/baselines/train.py](../mtp/modeling/baselines/train.py) | [test_config.py](../tests/test_config.py), [test_cli.py](../tests/test_cli.py) |
+| Read the settings from the command line | `Config` in [mtp/modeling/baselines/config.py](../mtp/modeling/baselines/config.py); `main` in [mtp/modeling/baselines/train.py](../mtp/modeling/baselines/train.py) | [test_config.py](../tests/test_config.py), [test_cli.py](../tests/test_cli.py) |
 | Find and load the step 3 files of a subject | `find_data_file`, `load_eeg_and_trajectory` and `load_labels_clean` in [mtp/dataset.py](../mtp/dataset.py) | `test_find_data_file_in_both_layouts`, `test_wrist_reads_the_wirst_key` |
 | Build the targets (the chosen joints and axes) and the ball of each trial | `build_target_sequence` in [mtp/dataset.py](../mtp/dataset.py) | `test_target_streams`, `test_all_kin_order_and_names`, `test_unknown_label_is_rejected` |
 | Split the trials into 70% training, 15% validation and 15% test, with the same proportion of balls in each | `stratified_split_indices` in [mtp/dataset.py](../mtp/dataset.py) | `test_split_is_stratified_and_disjoint` |
@@ -28,6 +28,7 @@ All paths are relative to the repository root. Tests marked "golden" are checked
 
 | Step | Code | Checked by |
 |---|---|---|
+| Read the settings from the command line | `E2TConfig` in [mtp/modeling/e2t/config.py](../mtp/modeling/e2t/config.py); `build_parser` and `main` in [mtp/modeling/e2t/train.py](../mtp/modeling/e2t/train.py) | `test_defaults_and_cli_flags`, `test_invalid_settings_are_rejected`, `test_cli_rejects_invalid_values_before_loading_data` in [test_e2t.py](../tests/test_e2t.py) |
 | Run every fold and subject, and continue when a subject fails | `main` and `run_fold` in [mtp/modeling/e2t/train.py](../mtp/modeling/e2t/train.py) | `test_e2t_failed_subject_does_not_stop_the_others`, `test_e2t_subfolder_layout_whole_epochs_and_skip_existing` |
 | Load one condition: the EEG from 0 to 5 s, z-scored per trial and channel, and the targets. There is no filter bank, because E2T learns its own band-pass filters | `load_condition` and `build_e2t_targets` in [mtp/modeling/e2t/data.py](../mtp/modeling/e2t/data.py) | `test_target_presets`, `test_e2t_targets_keep_requested_column_order` |
 | 5-fold cross-validation, with 15% of the remaining trials for validation | `cv_split` in [mtp/modeling/e2t/data.py](../mtp/modeling/e2t/data.py) | `test_cv_split_tests_every_trial_once`, `test_cv_split_needs_enough_trials_per_target` |

@@ -32,7 +32,9 @@ Keep such changes in their own commit, so the history shows which commit changed
 
 ## Settings and data
 
-New settings go into `Config` (baselines) or `E2TConfig` (E2T experiment) in `mtp/config.py`, with a default that keeps the current behavior and an entry in its `Attributes` section. They then become command-line options automatically.
+New settings go into `Config` in `mtp/modeling/baselines/config.py` (baselines) or `E2TConfig` in `mtp/modeling/e2t/config.py` (E2T experiment), with a default that keeps the current behavior and an entry in its `Attributes` section. They then become command-line options automatically. `mtp/config.py` holds only what every experiment shares: the recording constants, the folders and the functions that turn settings into command-line options.
+
+A new experiment goes into a new folder in `mtp/modeling/`, with its own `config.py` (its settings) and `train.py` (its command line), as `baselines/` and `e2t/` do. Code that more than one experiment uses goes into `mtp/modeling/` itself, as `metrics.py` and `device.py` do.
 
 Never commit data. `data/` is ignored by git, and the recordings are human-subject data.
 

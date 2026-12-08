@@ -5,7 +5,7 @@ import pytest
 from torch.utils.data import RandomSampler, SequentialSampler
 
 import harness
-from mtp.config import BANDS, EEG_FS, LABEL_TO_TARGET_ID, Config
+from mtp.config import BANDS, EEG_FS, LABEL_TO_TARGET_ID
 from mtp.dataset import (
     build_target_sequence,
     find_data_file,
@@ -21,6 +21,7 @@ from mtp.features import (
     make_eeg_input,
     zscore_epochs_per_channel,
 )
+from mtp.modeling.baselines.config import Config
 from mtp.modeling.baselines.experiment import Experiment
 
 

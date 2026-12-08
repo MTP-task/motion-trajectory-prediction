@@ -7,7 +7,6 @@ import random
 import numpy as np
 import torch
 
-from mtp.config import Config
 from mtp.dataset import (
     Loaders,
     fit_target_scaler,
@@ -15,6 +14,7 @@ from mtp.dataset import (
     normalize_targets,
     prepare_dataset,
 )
+from mtp.modeling.baselines.config import Config
 from mtp.modeling.baselines.losses import SequenceRegressionLoss
 from mtp.modeling.baselines.results import ResultsLog
 from mtp.modeling.baselines.training import TrainConfig, fit, run_epoch

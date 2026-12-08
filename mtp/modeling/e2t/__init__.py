@@ -6,6 +6,7 @@ modules:
 
 - `train`: the command line, which trains and tests the five models for each fold
   and subject.
+- `config`: the settings of a run, `E2TConfig`.
 - `models`: the E2T model (learnable band-pass filters, convolution, Transformer), the
   EEG-only student and the EEG+IMU teacher.
 - `losses`: the regression loss and the two distillation losses.

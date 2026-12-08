@@ -9,8 +9,9 @@ import pytest
 import torch
 
 import harness
-from mtp.config import E2TConfig, add_config_arguments, config_from_args
+from mtp.config import add_config_arguments, config_from_args
 from mtp.modeling.e2t import names
+from mtp.modeling.e2t.config import E2TConfig
 from mtp.modeling.e2t.data import (
     ConditionData,
     TrialWindowDataset,
@@ -28,8 +29,8 @@ from mtp.modeling.e2t.train import SubjectRun, main
 
 def parse(*argv):
     parser = argparse.ArgumentParser()
-    add_config_arguments(parser, config_cls=E2TConfig)
-    return config_from_args(parser.parse_args(list(argv)), config_cls=E2TConfig)
+    add_config_arguments(parser, E2TConfig)
+    return config_from_args(parser.parse_args(list(argv)), E2TConfig)
 
 
 def test_defaults_and_cli_flags():

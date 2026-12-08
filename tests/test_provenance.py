@@ -5,7 +5,8 @@ import re
 import numpy as np
 import torch
 
-from mtp.config import PROJ_ROOT, Config
+from mtp.config import PROJ_ROOT
+from mtp.modeling.baselines.config import Config
 from mtp.modeling.baselines.results import ResultsLog
 from mtp.provenance import git_state, library_versions, provenance
 
