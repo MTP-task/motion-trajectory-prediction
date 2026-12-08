@@ -54,7 +54,7 @@ The models are scored on the test trials with the Pearson correlation (r), the R
 
 ### The E2T distillation experiment
 
-A second, separate experiment (`python -m mtp.modeling.train_e2t`) asks the same question with a different model and with knowledge distillation. Its model is E2T (EEG-to-Trajectory Transformer): learnable band-pass filters on each EEG channel, a convolution across channels and a Transformer over time. It sees 3-second windows of EEG every 0.5 s and predicts the velocities of each window; the windows of a trial are averaged back into the whole 5-second trial for scoring.
+A second, separate experiment (`python -m mtp.modeling.e2t.train`) asks the same question with a different model and with knowledge distillation. Its model is E2T (EEG-to-Trajectory Transformer): learnable band-pass filters on each EEG channel, a convolution across channels and a Transformer over time. It sees 3-second windows of EEG every 0.5 s and predicts the velocities of each window; the windows of a trial are averaged back into the whole 5-second trial for scoring.
 
 For every subject it trains:
 
@@ -115,9 +115,11 @@ The results of each subject are saved in `reports/baseline_results/baseline_resu
 ### The E2T experiment
 
 ```bash
-python -m mtp.modeling.train_e2t --subject s013 --folds 0     # one subject, one fold
-python -m mtp.modeling.train_e2t --skip-existing              # all subjects and folds; resumes
+python -m mtp.modeling.e2t.train --subject s013 --folds 0     # one subject, one fold
+python -m mtp.modeling.e2t.train --skip-existing              # all subjects and folds; resumes
 ```
+
+The older command `python -m mtp.modeling.train_e2t` runs the same code.
 
 With the default settings, each of the 8 training stages runs 100 to 200 epochs, and an epoch takes about 3.5 s on a laptop RTX 4060. One subject and fold therefore takes one to two hours, and the full run of 18 subjects and 5 folds takes about a week. `--skip-existing` skips the subject-fold pairs that are already finished, so an interrupted run can be resumed. `--help` lists every setting.
 
@@ -132,8 +134,8 @@ Results go to `reports/e2t_kd/` (change it with `--results-dir`):
 To predict only some of these axes, list them with `--target-axes` in the order you want, for example `--target-axes wrist_Vz elbow_Vx`. An invalid name gives an error that lists the valid names. The tables, plots, predictions and checkpoints then contain only these axes, in this order. Each results folder contains one set of axes: if it already has results for other axes, the command stops and asks for another `--results-dir`.
 
 ```bash
-python -m mtp.modeling.train_e2t --subject s013 --folds 0 --target-stream elbow_wrist --results-dir reports/e2t_elbow_wrist
-python -m mtp.modeling.train_e2t --subject s013 --folds 0 --target-axes wrist_Vz elbow_Vx --results-dir reports/e2t_two_axes
+python -m mtp.modeling.e2t.train --subject s013 --folds 0 --target-stream elbow_wrist --results-dir reports/e2t_elbow_wrist
+python -m mtp.modeling.e2t.train --subject s013 --folds 0 --target-axes wrist_Vz elbow_Vx --results-dir reports/e2t_two_axes
 ```
 
 To summarize a run as in our results slides:
@@ -175,7 +177,7 @@ The tables are saved in `controls/` in the results folder. The command can be ru
 Add `--wandb` to send every subject and fold to [wandb.ai](https://wandb.ai): the losses of every epoch, the test scores and the result tables. Each subject and fold is one run, named for example `s013-fold0`, in a group named after the results folder.
 
 1. Copy `sample.env` to `.env` and set `WANDB_API_KEY` to your API key from https://wandb.ai/authorize. `.env` is ignored by git.
-2. Run with `--wandb`, for example `python -m mtp.modeling.train_e2t --wandb --skip-existing`.
+2. Run with `--wandb`, for example `python -m mtp.modeling.e2t.train --wandb --skip-existing`.
 
 Without a key, the runs are saved offline in `<results-dir>/wandb/`; upload them later with `wandb sync <results-dir>/wandb/offline-run-*`. `.env` is read again before each subject and fold, so a key added during a long run is used from the next one. Logging does not change the results.
 
@@ -240,7 +242,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the code style and how to work with t
         ├── metrics.py     <- Scores: r, RMSE and MAE
         ├── device.py      <- Chooses the CPU or the GPU
         ├── train.py       <- The older command of the baselines; runs baselines/train.py
-        ├── train_e2t.py   <- Command-line entry point of the E2T experiment
+        ├── train_e2t.py   <- The older command of the E2T experiment; runs e2t/train.py
         ├── baselines
         │   ├── train.py       <- Command-line entry point
         │   ├── baselines.py   <- One function per baseline
@@ -254,6 +256,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the code style and how to work with t
         │   ├── linear.py      <- Baseline 0
         │   └── results.py     <- Result tables and the Excel export
         └── e2t
+            ├── train.py    <- Command-line entry point
             ├── models.py   <- E2T, its EEG-only student and its EEG+IMU teacher
             ├── losses.py   <- Regression loss and the two distillation losses
             ├── data.py     <- Model input, cross-validation splits, sliding windows

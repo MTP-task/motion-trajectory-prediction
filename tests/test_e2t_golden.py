@@ -36,7 +36,7 @@ def test_wandb_logging_does_not_change_results(tmp_path, monkeypatch):
     harness.write_mock_data(data_dir, subject=harness.E2T_SUBJECT)
 
     args = [*harness.e2t_cli_args(data_dir, tmp_path / "out"), "--wandb"]
-    harness.run_cli(args, module="mtp.modeling.train_e2t")
+    harness.run_cli(args, module="mtp.modeling.e2t.train")
 
     actual = harness.read_e2t_results(tmp_path / "out")
     harness.assert_same_results(actual, harness.load_e2t_golden())

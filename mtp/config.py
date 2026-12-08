@@ -19,7 +19,7 @@ output goes in ``PROCESSED_DATA_DIR`` and the results in ``REPORTS_DIR``.
 
 `Config` holds the settings of one run of the baselines and `E2TConfig` those of the E2T
 knowledge-distillation experiment. Every setting can also be given on the command line;
-see ``python -m mtp.modeling.baselines.train --help`` and ``python -m mtp.modeling.train_e2t --help``.
+see ``python -m mtp.modeling.baselines.train --help`` and ``python -m mtp.modeling.e2t.train --help``.
 """
 
 import argparse
@@ -298,7 +298,7 @@ def _check_at_least(cfg, minimum, *names):
 
 @dataclass
 class E2TConfig:
-    """Settings for the E2T knowledge-distillation experiment (`mtp.modeling.train_e2t`).
+    """Settings for the E2T knowledge-distillation experiment (`mtp.modeling.e2t.train`).
 
     The defaults are those of our original script, ``run_e2t_kd_all_subjects_kfold.py``.
     Unlike `Config`, one run covers several subjects and cross-validation folds; the

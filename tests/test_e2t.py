@@ -23,7 +23,7 @@ from mtp.modeling.e2t.data import (
 from mtp.modeling.e2t.losses import KD_MODES, kd_student_loss, temporal_ccc
 from mtp.modeling.e2t.models import E2TStudent, E2TTeacher
 from mtp.modeling.e2t.results import check_output_axes
-from mtp.modeling.train_e2t import SubjectRun, main
+from mtp.modeling.e2t.train import SubjectRun, main
 
 
 def parse(*argv):
@@ -225,7 +225,7 @@ def run_e2t(data_dir, *extra):
         "cpu",
         *extra,
     ]
-    return harness.run_cli(args, check=False, module="mtp.modeling.train_e2t")
+    return harness.run_cli(args, check=False, module="mtp.modeling.e2t.train")
 
 
 @pytest.mark.slow
@@ -368,7 +368,7 @@ def test_controls_rerun_the_saved_models(tmp_path):
     args = ["--data-dir", str(tmp_path), "--results-dir", str(out), "--folds", "0"]
     args += ["--me-epochs", "1", "--mi-epochs", "1", "--device", "cpu"]
     args += ["--target-stream", "elbow_wrist", "--target-axes", *axes, "--plot-trials", "1"]
-    harness.run_cli(args, module="mtp.modeling.train_e2t")
+    harness.run_cli(args, module="mtp.modeling.e2t.train")
     subject_dir = out / "fold_0" / "s001"
     summary = pd.read_csv(subject_dir / "summary.csv").set_index("model")
     metrics = pd.read_csv(out / "axis_metrics_all_folds.csv")

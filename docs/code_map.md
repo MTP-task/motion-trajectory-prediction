@@ -24,21 +24,21 @@ All paths are relative to the repository root. Tests marked "golden" are checked
 | The scores: r, RMSE and MAE | `compute_metrics_np` in [mtp/modeling/metrics.py](../mtp/modeling/metrics.py) | `test_metrics_match_numpy`, `test_constant_prediction_has_zero_correlation` |
 | Save the Excel results | `ResultsLog` in [mtp/modeling/baselines/results.py](../mtp/modeling/baselines/results.py) | golden |
 
-## E2T experiment: `python -m mtp.modeling.train_e2t`
+## E2T experiment: `python -m mtp.modeling.e2t.train`
 
 | Step | Code | Checked by |
 |---|---|---|
-| Run every fold and subject, and continue when a subject fails | `main` and `run_fold` in [mtp/modeling/train_e2t.py](../mtp/modeling/train_e2t.py) | `test_e2t_failed_subject_does_not_stop_the_others`, `test_e2t_subfolder_layout_whole_epochs_and_skip_existing` |
+| Run every fold and subject, and continue when a subject fails | `main` and `run_fold` in [mtp/modeling/e2t/train.py](../mtp/modeling/e2t/train.py) | `test_e2t_failed_subject_does_not_stop_the_others`, `test_e2t_subfolder_layout_whole_epochs_and_skip_existing` |
 | Load one condition: the EEG from 0 to 5 s, z-scored per trial and channel, and the targets. There is no filter bank, because E2T learns its own band-pass filters | `load_condition` and `build_e2t_targets` in [mtp/modeling/e2t/data.py](../mtp/modeling/e2t/data.py) | `test_target_presets`, `test_e2t_targets_keep_requested_column_order` |
 | 5-fold cross-validation, with 15% of the remaining trials for validation | `cv_split` in [mtp/modeling/e2t/data.py](../mtp/modeling/e2t/data.py) | `test_cv_split_tests_every_trial_once`, `test_cv_split_needs_enough_trials_per_target` |
 | Scale the targets and the IMU with the training trials only | `scale_condition_data` in [mtp/modeling/e2t/data.py](../mtp/modeling/e2t/data.py) | `test_scaling_uses_only_the_training_trials` in [test_e2t.py](../tests/test_e2t.py) |
-| Set up one subject and fold: the splits, the scaling, the loaders (with the IMU for ME only) and the initial weights that every student shares | `SubjectRun` in [mtp/modeling/train_e2t.py](../mtp/modeling/train_e2t.py) | `test_only_the_me_loaders_carry_the_imu_and_splits_do_not_share_trials` |
+| Set up one subject and fold: the splits, the scaling, the loaders (with the IMU for ME only) and the initial weights that every student shares | `SubjectRun` in [mtp/modeling/e2t/train.py](../mtp/modeling/e2t/train.py) | `test_only_the_me_loaders_carry_the_imu_and_splits_do_not_share_trials` |
 | Cut 3 s windows every 0.5 s, and average the window predictions back into whole trials | `make_window_slices`, `TrialWindowDataset` and `reconstruct` in [mtp/modeling/e2t/data.py](../mtp/modeling/e2t/data.py) | `test_default_windows_cover_the_trial`, `test_windows_are_put_back_together` |
 | The models: the student (EEG only) and the teacher (EEG and IMU) | `E2TStudent` and `E2TTeacher` in [mtp/modeling/e2t/models.py](../mtp/modeling/e2t/models.py) | `test_model_shapes_and_teacher_eeg_features` |
 | The losses: regression, feature distillation and the new distillation with CCC | `task_loss`, `kd_student_loss` and `temporal_ccc` in [mtp/modeling/e2t/losses.py](../mtp/modeling/e2t/losses.py) | `test_temporal_ccc_penalizes_scale`, `test_kd_loss_trains_only_the_student` |
 | Train one model with early stopping, and score it | `train` and `score` in [mtp/modeling/e2t/training.py](../mtp/modeling/e2t/training.py) | golden |
-| The five models, in training order | `train_b1`, `train_b2`, `train_teacher` and `train_kd_student`, called by `run_subject` in [mtp/modeling/train_e2t.py](../mtp/modeling/train_e2t.py) | golden |
-| The seed of each training stage | The `SEED_*` constants in [mtp/modeling/train_e2t.py](../mtp/modeling/train_e2t.py) | golden |
+| The five models, in training order | `train_b1`, `train_b2`, `train_teacher` and `train_kd_student`, called by `run_subject` in [mtp/modeling/e2t/train.py](../mtp/modeling/e2t/train.py) | golden |
+| The seed of each training stage | The `SEED_*` constants in [mtp/modeling/e2t/train.py](../mtp/modeling/e2t/train.py) | golden |
 | Save the tables, predictions, checkpoints and plots, and combine the subjects and folds | `SubjectResults`, `aggregate_fold` and `aggregate_all_folds` in [mtp/modeling/e2t/results.py](../mtp/modeling/e2t/results.py) | `test_legacy_results_axis_order_is_checked_before_resuming`, golden |
 | The model names in the results | [mtp/modeling/e2t/names.py](../mtp/modeling/e2t/names.py) | `test_every_kd_mode_has_model_names` |
 | The report: mean ± SD over subjects, paired t-tests and Holm's correction | `make_report` and its helpers in [mtp/modeling/e2t/report.py](../mtp/modeling/e2t/report.py) | `test_report_statistics` |

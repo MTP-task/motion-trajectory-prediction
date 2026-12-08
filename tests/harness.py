@@ -2,7 +2,7 @@
 
 The pipelines run in a subprocess through their command line, as
 ``python -m mtp.modeling.baselines.train ...`` (the baselines) or
-``python -m mtp.modeling.train_e2t ...`` (the E2T experiment).
+``python -m mtp.modeling.e2t.train ...`` (the E2T experiment).
 """
 
 import os
@@ -123,7 +123,7 @@ def run_cli(args, check=True, gpu=False, module="mtp.modeling.baselines.train"):
         Let the run see the GPU. By default it is hidden, because the golden results
         are CPU results.
     module : str
-        "mtp.modeling.baselines.train" for the baselines, "mtp.modeling.train_e2t" for E2T.
+        "mtp.modeling.baselines.train" for the baselines, "mtp.modeling.e2t.train" for E2T.
     """
     env = {**os.environ, "PYTHONIOENCODING": "utf-8"}
     if not gpu:
@@ -196,7 +196,7 @@ def e2t_cli_args(data_dir, results_dir):
 
 def run_e2t_package(data_dir, results_dir):
     """Run the current E2T experiment on the mock data in `data_dir`."""
-    return run_cli(e2t_cli_args(data_dir, results_dir), module="mtp.modeling.train_e2t")
+    return run_cli(e2t_cli_args(data_dir, results_dir), module="mtp.modeling.e2t.train")
 
 
 def read_e2t_results(results_dir):

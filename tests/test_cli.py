@@ -48,11 +48,19 @@ def test_options_run_end_to_end(tmp_path, extra):
     assert "RESULT" in (out / "baseline_results_mock_multihead.log").read_text(encoding="utf-8")
 
 
-def test_older_command_runs_the_same_code():
-    """``python -m mtp.modeling.train`` is kept so that existing scripts keep working."""
-    older = harness.run_cli(["--help"], module="mtp.modeling.train")
-    current = harness.run_cli(["--help"], module="mtp.modeling.baselines.train")
-    assert "--baselines" in current.stdout
+@pytest.mark.parametrize(
+    "older_module, module, option",
+    [
+        ("mtp.modeling.train", "mtp.modeling.baselines.train", "--baselines"),
+        ("mtp.modeling.train_e2t", "mtp.modeling.e2t.train", "--folds"),
+    ],
+    ids=["baselines", "e2t"],
+)
+def test_older_command_runs_the_same_code(older_module, module, option):
+    """The older command names are kept so that existing scripts keep working."""
+    older = harness.run_cli(["--help"], module=older_module)
+    current = harness.run_cli(["--help"], module=module)
+    assert option in current.stdout
     # The usage text names the module, so only the text after it is compared.
     assert older.stdout.split("\n\n", 1)[1] == current.stdout.split("\n\n", 1)[1]
 

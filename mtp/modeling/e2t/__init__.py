@@ -1,9 +1,11 @@
-"""E2T knowledge-distillation experiment, run with ``python -m mtp.modeling.train_e2t``.
+"""E2T knowledge-distillation experiment, run with ``python -m mtp.modeling.e2t.train``.
 
 The code was developed from our script ``run_e2t_kd_all_subjects_kfold.py`` (with
 ``e2t_core.py`` and ``e2t_kd_models.py``) and gives the same results. It has these
 modules:
 
+- `train`: the command line, which trains and tests the five models for each fold
+  and subject.
 - `models`: the E2T model (learnable band-pass filters, convolution, Transformer), the
   EEG-only student and the EEG+IMU teacher.
 - `losses`: the regression loss and the two distillation losses.

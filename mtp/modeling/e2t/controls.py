@@ -208,7 +208,7 @@ def other_eeg_sources(ids, kind, rng):
 
 def load_model(path, cfg, n_channels, device):
     """Load a saved E2T student and the scaling it was trained with."""
-    from mtp.modeling.train_e2t import make_model
+    from mtp.modeling.e2t.train import make_model
 
     # Our own checkpoints: besides the weights they hold NumPy arrays (the scaling).
     ckpt = torch.load(path, map_location="cpu", weights_only=False)

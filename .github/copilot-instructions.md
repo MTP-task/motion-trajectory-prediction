@@ -5,7 +5,7 @@ These rules are for GitHub Copilot and any other AI tool that works in this repo
 ## The project in short
 
 - It decodes arm velocity (shoulder, elbow and wrist; x, y and z; 30 times a second for 5 s) from 64-channel EEG, during real reaches (ME) and imagined reaches (MI). README.md explains the method.
-- `mtp/` is the Python package. `python -m mtp.modeling.baselines.train` runs baselines 0 to 7 (code in `mtp/modeling/baselines/`), and `python -m mtp.modeling.train_e2t` runs the E2T knowledge-distillation experiment (code in `mtp/modeling/e2t/`).
+- `mtp/` is the Python package. `python -m mtp.modeling.baselines.train` runs baselines 0 to 7 (code in `mtp/modeling/baselines/`), and `python -m mtp.modeling.e2t.train` runs the E2T knowledge-distillation experiment (code in `mtp/modeling/e2t/`).
 - `notebooks/` are data-preparation steps 1 to 3. `experimental_program/` runs on the lab PC that records the data.
 - The settings of a run are `Config` and `E2TConfig` in `mtp/config.py`; each field becomes a command-line option.
 
