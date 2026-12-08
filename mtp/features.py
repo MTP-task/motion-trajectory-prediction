@@ -86,8 +86,10 @@ def make_eeg_input(eeg: np.ndarray, use_filterbank: bool = True, clip_value: flo
     """Filter, crop and normalize EEG epochs for the models.
 
     Each band in `BANDS` is filtered on the full epoch before the crop, so the filter's
-    edge effects fall outside the window the model sees. Each band is then z-scored per
-    trial and channel and clipped.
+    edge effects fall outside the window the model sees. This holds for the bands from
+    1 Hz up. For the "slow" band (0.5-1 Hz), 2 s of EEG on each side of the window is
+    too short, and the band is still distorted inside the window, most at its start.
+    Each band is then z-scored per trial and channel and clipped.
 
     Parameters
     ----------
