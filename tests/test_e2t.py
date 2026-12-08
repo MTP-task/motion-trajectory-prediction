@@ -1,6 +1,7 @@
 """Tests of the E2T experiment: settings, splits, windows, models, losses and the CLI."""
 
 import argparse
+import inspect
 import json
 
 import numpy as np
@@ -17,11 +18,12 @@ from mtp.modeling.e2t.data import (
     cv_split,
     make_window_slices,
     reconstruct,
+    scale_condition_data,
 )
 from mtp.modeling.e2t.losses import KD_MODES, kd_student_loss, temporal_ccc
 from mtp.modeling.e2t.models import E2TStudent, E2TTeacher
 from mtp.modeling.e2t.results import check_output_axes
-from mtp.modeling.train_e2t import main
+from mtp.modeling.train_e2t import SubjectRun, main
 
 
 def parse(*argv):
@@ -394,3 +396,49 @@ def test_controls_rerun_the_saved_models(tmp_path):
     table = pd.read_csv(out / "controls" / "controls_MI.csv")
     assert table["source"].iloc[0] == "mean_trajectory"
     assert table["n_subjects"].eq(1).all()
+
+
+@pytest.mark.parametrize("mode", ["mi_train_only", "me_mi_train"])
+def test_scaling_uses_only_the_training_trials(mode):
+    rng = np.random.default_rng(0)
+
+    def condition(with_imu):
+        return ConditionData(
+            X=np.zeros((20, 1, 1), dtype=np.float32),
+            y=rng.normal(size=(20, 150, 3)),
+            imu=rng.normal(size=(20, 150, 6)) if with_imu else None,
+            ids=np.zeros(20, dtype=np.int64),
+            names=["a", "b", "c"],
+        )
+
+    me, mi = condition(with_imu=True), condition(with_imu=False)
+    split = (np.arange(10), np.arange(10, 15), np.arange(15, 20))
+    before = scale_condition_data(me, mi, split, split, mode)
+    for data in (me, mi):
+        data.y[10:] += 100.0
+    me.imu[10:] += 100.0
+    after = scale_condition_data(me, mi, split, split, mode)
+    for key, value in before.items():
+        np.testing.assert_array_equal(value, after[key])
+
+
+def test_only_the_me_loaders_carry_the_imu_and_splits_do_not_share_trials(tmp_path):
+    harness.write_mock_data(tmp_path, subject="s001")
+    cfg = E2TConfig(data_dir=tmp_path, results_dir=tmp_path / "out")
+    outdir = tmp_path / "out" / "fold_0" / "s001"
+    outdir.mkdir(parents=True)
+    run = SubjectRun(cfg, "s001", 0, outdir, "cpu")
+
+    for condition, n_trials in (("ME", 48), ("MI", 48)):
+        loaders = run.loaders[condition]
+        trials = [set(loader.dataset.idx.tolist()) for loader in loaders]
+        # Every window of a trial is in the same split, and every trial is used once.
+        assert not (trials[0] & trials[1] or trials[0] & trials[2] or trials[1] & trials[2])
+        assert set.union(*trials) == set(range(n_trials))
+        for loader in loaders:
+            batch = next(iter(loader))
+            # ME batches are (eeg, imu, target) for the teacher; MI batches (eeg, target).
+            assert len(batch) == (3 if condition == "ME" else 2)
+    # The students cannot take the IMU at all; only the teacher has an IMU input.
+    assert "imu" not in inspect.signature(E2TStudent.forward).parameters
+    assert "imu" in inspect.signature(E2TTeacher.forward).parameters

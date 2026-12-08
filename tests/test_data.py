@@ -1,11 +1,11 @@
-"""Finding, loading, splitting and batching the step 3 data."""
+"""Finding, loading, splitting, filtering, scaling and batching the step 3 data."""
 
 import numpy as np
 import pytest
 from torch.utils.data import RandomSampler, SequentialSampler
 
 import harness
-from mtp.config import Config
+from mtp.config import BANDS, EEG_FS, LABEL_TO_TARGET_ID, Config
 from mtp.dataset import (
     build_target_sequence,
     find_data_file,
@@ -15,6 +15,13 @@ from mtp.dataset import (
     prepare_dataset,
     stratified_split_indices,
 )
+from mtp.features import (
+    bandpass_epochs,
+    get_crop_sample_indices,
+    make_eeg_input,
+    zscore_epochs_per_channel,
+)
+from mtp.modeling.experiment import Experiment
 
 
 @pytest.mark.parametrize("layout", ["flat", "subfolders"])
@@ -139,3 +146,47 @@ def test_mi_has_no_imu_and_only_training_is_shuffled(tmp_path):
     assert isinstance(loaders.val.sampler, SequentialSampler)
     assert isinstance(loaders.test.sampler, SequentialSampler)
     assert len(next(iter(loaders.test))) == 4
+
+
+@pytest.mark.parametrize("band", [name for name in BANDS if name != "slow"])
+def test_filter_edge_effects_fall_outside_the_model_window(band):
+    # The epoch is the middle third of a longer signal, so filtering the long signal
+    # gives the band without edge effects inside the epoch.
+    rng = np.random.default_rng(0)
+    n = 4609
+    long = rng.normal(size=(1, 4, 3 * n))
+    start, end = get_crop_sample_indices(n)
+    model_input = make_eeg_input(long[..., n : 2 * n])[:, list(BANDS).index(band)]
+
+    low, high = BANDS[band]
+    order = 2 if band == "delta" else 4
+    edge_free = bandpass_epochs(long, EEG_FS, low, high, order)[..., n + start : n + end]
+    edge_free = zscore_epochs_per_channel(edge_free)
+    # The "slow" band (0.5-1 Hz) is left out: 2 s of EEG on each side of the window is
+    # too short for it, and it differs by up to about 1 SD at the window's start.
+    assert np.abs(model_input - edge_free).max() < 0.05
+
+
+def test_scaling_uses_only_the_training_trials(tmp_path):
+    harness.write_mock_data(tmp_path)
+    cfg = Config(subject=harness.SUBJECT, data_dir=tmp_path)
+    before = Experiment(cfg, "cpu")
+
+    # Change the targets and IMU of every validation and test trial in the files.
+    for condition in ("ME", "MI"):
+        labels = np.load(find_data_file(tmp_path, "labels", harness.SUBJECT, condition))
+        target_ids = np.array([LABEL_TO_TARGET_ID[label] for label in labels])
+        _, val, test = stratified_split_indices(
+            target_ids, cfg.seed, test_fraction=cfg.test_fraction, val_fraction=cfg.val_fraction
+        )
+        path = find_data_file(tmp_path, "trajectory", harness.SUBJECT, condition)
+        trajectory = np.load(path, allow_pickle=True).item()
+        for signals in trajectory.values():
+            signals[np.concatenate((val, test))] += 100.0
+        np.save(path, trajectory, allow_pickle=True)
+    after = Experiment(cfg, "cpu")
+
+    for key in ("mean", "std"):
+        np.testing.assert_array_equal(before.scaler[key], after.scaler[key])
+    np.testing.assert_array_equal(before.me.train.imu, after.me.train.imu)
+    np.testing.assert_array_equal(before.mi.train.y_norm, after.mi.train.y_norm)
