@@ -221,6 +221,15 @@ __marimo__/
 
 # Cookiecutter Data Science
 /data/
+# Results and trained models are made from the recordings (human-subject data). Only the
+# empty folders are kept.
+/models/*
+!/models/.gitkeep
+/reports/*
+!/reports/.gitkeep
+!/reports/figures/
+/reports/figures/*
+!/reports/figures/.gitkeep
 .DS_Store
 *.swp
 *.swo
