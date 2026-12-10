@@ -8,7 +8,7 @@ This repository contains the experiment program, the preprocessing notebooks and
 
 In the experiment, participants sat at a table with four numbered ping-pong balls in front of them. When a ball's number appeared on screen, they either reached out and picked it up (ME) or kept still and only imagined doing so (MI). Throughout, 64-channel EEG was recorded. During real reaches, a Kinect camera tracked the shoulder, elbow and wrist, and two IMUs on the arm measured its angular velocity. Each subject performed about 240 real and 240 imagined reaches. The design of the experiment is described in [Participants and experimental paradigm](https://docs.google.com/document/d/1y3-T7zNQfSTVXOaqpaMZzKOZvc6PtGJ4gtaEkH0EEes/edit?usp=sharing).
 
-The models take five seconds of EEG, starting at movement onset, and predict the velocity of the shoulder, elbow and wrist in x, y and z, 30 times a second. The main question is whether real reaches, and the IMU signals recorded during them, help a model decode imagined ones.
+The models take five seconds of EEG, starting at the go cue, and predict the velocity of the shoulder, elbow and wrist in x, y and z, 30 times a second. The go cue is the trigger that the task program sends when the camera starts recording, after the ball's number has been shown. Our figures call this moment "onset", but it is not the start of the movement. The main question is whether real reaches, and the IMU signals recorded during them, help a model decode imagined ones.
 
 ## Method
 
@@ -47,7 +47,7 @@ The recordings are processed in four steps. The first three are Jupyter notebook
 
 | Step | Code | What it does |
 |---|---|---|
-| 1 | `notebooks/step1_ICA_Epoch.ipynb` | Prepares the EEG epochs and handles artifacts. It filters the EEG (0.1 to 50 Hz, 50 Hz notch), re-references it to two external electrodes, cuts epochs around movement onset and removes artifacts such as eye movements and muscle activity with independent component analysis (ICA) |
+| 1 | `notebooks/step1_ICA_Epoch.ipynb` | Prepares the EEG epochs and handles artifacts. It filters the EEG (0.1 to 50 Hz, 50 Hz notch), re-references it to two external electrodes, cuts epochs around the go cue and removes artifacts such as eye movements and muscle activity with independent component analysis (ICA) |
 | 2 | `notebooks/step2_LabelNoiseRemoval.ipynb` | Cleans the movement-trajectory labels. It converts the camera positions into joint velocities, filters them, and records the real reaches with jerky movement so that step 3 can reject them |
 | 3 | `notebooks/step3_get_epoch_label.ipynb` | Separates the ME and MI EEG epochs, removes the auxiliary EEG channels, applies the ME trial rejections recorded in step 2, and aligns the trajectories with the order of the EEG event labels. It exports the arrays for model training |
 | 4 | `python -m mtp.modeling.baselines.train` and `python -m mtp.modeling.e2t.train` | Builds the model input, trains and tests the models, and saves the results |
@@ -60,7 +60,7 @@ trajectory_<subject>_<condition>.npy
 labels_clean_<subject>_<condition>.npy
 ```
 
-In step 4, the EEG of each trial (−2 to 7 s around movement onset) is split into six frequency bands: 0.5–1, 1–4, 4–8, 8–13, 13–30 and 30–45 Hz. Each band is filtered over the whole epoch before the 0–5 s window is extracted, so the edge effects of the filter fall outside the window that the model uses. This holds for the bands from 1 Hz up. For the slowest band (0.5–1 Hz), 2 s of EEG on each side of the window is too short, so this band is still distorted inside the window, most at its start (by about 1 SD in a test with random noise). Each band is then normalized per trial and channel.
+In step 4, the EEG of each trial (−2 to 7 s around the go cue) is split into six frequency bands: 0.5–1, 1–4, 4–8, 8–13, 13–30 and 30–45 Hz. Each band is filtered over the whole epoch before the 0–5 s window is extracted, so the edge effects of the filter fall outside the window that the model uses. This holds for the bands from 1 Hz up. For the slowest band (0.5–1 Hz), 2 s of EEG on each side of the window is too short, so this band is still distorted inside the window, most at its start (by about 1 SD in a test with random noise). Each band is then normalized per trial and channel.
 
 **A note on the imagined trials.** An imagined reach has no movement to measure, so each MI trial is given a target curve instead. Step 2 in this repo gives every imagined trial the same target: the average of that subject's real reaches to the same ball. In our current data (November 2026), the MI targets are made with a different method. The code of this method will be added to this repo. Each subject has 24 target curves, one per ball in each of the 6 MI runs (40 trials per run, 10 per ball), and the trials of one ball within a run share the same curve. Each curve has the shape of a single real reach, not an average, but it is not one of the ME trials in this data. The EEG, labels and ME targets did not change. Because the curve changes with the run, a model could also learn the run from slow changes in the EEG over the session, which is not imagery. Either way the MI targets are not measured movements, and a model can score well on MI by recognizing which ball was imagined. Keep this in mind when you compare ME and MI results.
 

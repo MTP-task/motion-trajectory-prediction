@@ -2,7 +2,7 @@
 
 The module-level constants describe the recordings and stay the same for every run. EEG
 is sampled at ``EEG_FS`` = 512 Hz and the velocity targets at ``TRAJ_FS`` = 30 Hz. Each
-epoch covers -2 to 7 s around movement onset, and the models use the part from 0 to 5 s:
+epoch covers -2 to 7 s around the go cue, and the models use the part from 0 to 5 s:
 ``MODEL_EEG_SAMPLES`` = 2560 EEG samples and ``TARGET_LEN`` = 150 velocity samples. The
 IMU gives ``IMU_DIM`` = 6 signals: rotation velocity around x, y and z at the elbow and
 at the wrist.

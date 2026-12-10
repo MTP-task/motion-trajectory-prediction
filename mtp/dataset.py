@@ -110,7 +110,7 @@ def load_eeg_and_trajectory(eeg_path, traj_path, name: str):
     Returns
     -------
     eeg : ndarray, shape (n_trials, n_channels, n_samples)
-        EEG in volts, covering -2 to 7 s around movement onset.
+        EEG in volts, covering -2 to 7 s around the go cue.
     traj : dict of ndarray
         "shoulder", "elbow" and "wirst" velocities in m/s, each of shape
         (n_trials, 150, 3), and "IMU" rotation velocities in rad/s, of shape

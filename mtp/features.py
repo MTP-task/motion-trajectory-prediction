@@ -54,7 +54,7 @@ def bandpass_epochs(x: np.ndarray, fs: float, low: float, high: float, order: in
 def get_crop_sample_indices(n_samples: int):
     """Return the first and one-past-last sample of the model window in an EEG epoch.
 
-    The window runs from `EEG_CROP_TMIN` to `EEG_CROP_TMAX` seconds after movement onset,
+    The window runs from `EEG_CROP_TMIN` to `EEG_CROP_TMAX` seconds after the go cue,
     and the epoch starts at `EEG_EPOCH_TMIN`.
 
     Parameters
@@ -94,8 +94,8 @@ def make_eeg_input(eeg: np.ndarray, use_filterbank: bool = True, clip_value: flo
     Parameters
     ----------
     eeg : ndarray, shape (n_trials, n_channels, n_samples)
-        EEG epochs in volts, sampled at `EEG_FS` and covering -2 to 7 s around movement
-        onset.
+        EEG epochs in volts, sampled at `EEG_FS` and covering -2 to 7 s around the go
+        cue.
     use_filterbank : bool
         Split the EEG into the bands in `BANDS`. If False, return one broadband signal.
     clip_value : float
