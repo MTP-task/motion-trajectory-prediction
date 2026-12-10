@@ -1,0 +1,46 @@
+[build-system]
+requires = ["flit_core >=3.2,<4"]
+build-backend = "flit_core.buildapi"
+
+[project]
+name = "mtp"
+version = "0.0.1"
+description = "Predicting upper-limb motion trajectories from EEG and IMU during motor execution (ME) and motor imagery (MI)."
+authors = [
+  { name = "Nantawat Sukrisunt" },
+]
+
+readme = "README.md"
+classifiers = [
+    "Programming Language :: Python :: 3",
+    
+]
+requires-python = ">=3.12,<3.15"
+
+
+[tool.ruff]
+line-length = 99
+src = ["mtp", "tests"]
+include = ["pyproject.toml", "mtp/**/*.py", "tests/**/*.py"]
+
+[tool.ruff.lint]
+extend-select = ["I", "D"]  # import sorting and docstring checks
+
+[tool.ruff.lint.pydocstyle]
+convention = "numpy"
+
+[tool.ruff.lint.per-file-ignores]
+# Test names already say what each test checks.
+"tests/test_*.py" = ["D103"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["mtp", "harness"]
+force-sort-within-sections = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+markers = [
+    "slow: end-to-end runs on mock data (about two minutes in total); skip with -m \"not slow\"",
+]
+

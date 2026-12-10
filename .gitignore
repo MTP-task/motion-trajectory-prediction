@@ -218,3 +218,21 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Cookiecutter Data Science
+/data/
+# Results and trained models are made from the recordings (human-subject data). Only the
+# empty folders are kept.
+/models/*
+!/models/.gitkeep
+/reports/*
+!/reports/.gitkeep
+!/reports/figures/
+/reports/figures/*
+!/reports/figures/.gitkeep
+.DS_Store
+*.swp
+*.swo
+
+# Private notes and files for Claude (papers, chat exports, slides); never committed
+/context/

@@ -1,0 +1,27 @@
+# Our torchEEG conda environment (Python 3.14). Versions are pinned because
+# other versions can change the results slightly; tests/golden/ was made with these.
+# torch is the CUDA 12.8 build from the PyTorch index; it also runs on the CPU.
+--extra-index-url https://download.pytorch.org/whl/cu128
+
+# Data processing and modeling
+mne==1.12.1
+numpy==2.4.4
+openpyxl==3.1.5
+pandas==3.0.3
+scikit-learn==1.9.0
+scipy==1.18.0
+torch==2.11.0+cu128
+
+# Notebooks and tools
+ipython==9.15.0
+jupyterlab==4.6.6
+matplotlib==3.11.0
+mne-icalabel==0.9.0
+notebook==7.6.5
+pip==26.1.2
+pytest==9.2.0
+python-dotenv==1.2.4
+ruff==0.17.6
+seaborn==0.13.2
+wandb==0.31.2
+-e .

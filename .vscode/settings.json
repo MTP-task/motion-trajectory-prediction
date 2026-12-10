@@ -1,0 +1,15 @@
+{
+    "python.terminal.useEnvFile": true,
+    "terminal.integrated.profiles.windows": {
+        "torchEEG": {
+            "path": "powershell.exe",
+            "args": [
+                "-NoExit",
+                "-Command",
+                "if (Get-Command conda -ErrorAction SilentlyContinue) { conda activate torchEEG } else { Write-Host 'conda was not found: run conda init powershell once, then open a new terminal' }"
+            ],
+            "icon": "terminal-powershell"
+        }
+    },
+    "terminal.integrated.defaultProfile.windows": "torchEEG"
+}
