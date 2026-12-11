@@ -1,10 +1,28 @@
 """Tests of the E2T hallucination student."""
 
+import argparse
+import copy
+import dataclasses
+
+import pandas as pd
 import pytest
 import torch
+import torch.nn.functional as F
 
-from mtp.modeling.e2t.hallucination import HALLUC_HEADS, E2THallucStudent, ImuHallucinator
-from mtp.modeling.e2t.models import E2TStudent
+import harness
+from mtp.config import add_config_arguments, config_from_args
+from mtp.modeling.e2t.config import E2TConfig
+from mtp.modeling.e2t.hallucination import (
+    HALLUC_HEADS,
+    HALLUC_MI,
+    E2THallucStudent,
+    ImuHallucinator,
+)
+from mtp.modeling.e2t.losses import kd_student_loss
+from mtp.modeling.e2t.models import E2TStudent, E2TTeacher
+from mtp.modeling.e2t.train import SubjectRun, train_kd_student
+
+HALLUC_MODELS = {"ME_KD_halluc", "Halluc_KD_to_MI"}
 
 
 @pytest.mark.parametrize(
@@ -50,3 +68,172 @@ def test_halluc_student_starts_from_the_weights_of_the_other_students():
     eeg = torch.randn(2, 4, 1536)
     _, features = model(eeg, return_features=True)
     torch.testing.assert_close(features["shared"], student.encode_eeg_shared(eeg))
+
+
+def test_halluc_settings_are_off_by_default_and_checked():
+    cfg = E2TConfig()
+    assert (cfg.halluc_kd, cfg.halluc_weight, cfg.halluc_head, cfg.halluc_mi) == (
+        False,
+        0.8,
+        "linear",
+        "freeze",
+    )
+    choices = {f.name: f.metadata.get("choices") for f in dataclasses.fields(E2TConfig)}
+    assert choices["halluc_head"] == HALLUC_HEADS
+    assert choices["halluc_mi"] == HALLUC_MI
+
+    parser = argparse.ArgumentParser()
+    add_config_arguments(parser, E2TConfig)
+    argv = ["--halluc-kd", "--halluc-weight", "0", "--halluc-head", "conv", "--halluc-mi", "train"]
+    cfg = config_from_args(parser.parse_args(argv), E2TConfig)
+    assert (cfg.halluc_kd, cfg.halluc_weight, cfg.halluc_head, cfg.halluc_mi) == (
+        True,
+        0.0,
+        "conv",
+        "train",
+    )
+    for bad in ({"halluc_weight": -1.0}, {"halluc_head": "gru"}, {"halluc_mi": "all"}):
+        with pytest.raises(ValueError):
+            E2TConfig(**bad)
+
+
+def test_halluc_loss_is_the_new_kd_loss_plus_the_imu_term():
+    torch.manual_seed(0)
+    student = E2THallucStudent(n_channels=4, out_dim=3, target_len=90).eval()
+    teacher = E2TTeacher(n_channels=4, out_dim=3, target_len=90).eval()
+    eeg, imu, y = torch.randn(2, 4, 1536), torch.randn(2, 90, 6), torch.randn(2, 90, 3)
+    cfg = E2TConfig()
+
+    loss, parts = kd_student_loss(student, teacher, eeg, imu, y, "halluc", cfg)
+    _, new_parts = kd_student_loss(student, teacher, eeg, imu, y, "new", cfg)
+
+    assert list(parts) == [
+        "supervised",
+        "feature_kd",
+        "trajectory_kd",
+        "temporal_kd",
+        "halluc_kd",
+        "total",
+    ]
+    for key in ("supervised", "feature_kd", "trajectory_kd", "temporal_kd"):
+        assert parts[key] == pytest.approx(new_parts[key])
+    _, s = student(eeg, return_features=True)
+    _, t, _ = teacher(eeg, imu, return_features=True)
+    assert parts["halluc_kd"] == pytest.approx(F.mse_loss(s["imu_hat"], t["imu"]).item())
+    assert parts["total"] == pytest.approx(new_parts["total"] + 0.8 * parts["halluc_kd"])
+    loss.backward()
+    assert all(p.grad is None for p in teacher.parameters())
+    assert student.hallucinator.net.weight.grad is not None
+
+
+@pytest.mark.parametrize(
+    "how, frozen",
+    [
+        ("freeze", {"hallucinator"}),
+        ("freeze_fusion", {"hallucinator", "fusion"}),
+        ("train", set()),
+    ],
+)
+def test_freeze_for_mi(how, frozen):
+    model = E2THallucStudent(n_channels=4, out_dim=3, target_len=90).freeze_for_mi(how)
+    for name, param in model.named_parameters():
+        assert param.requires_grad == (name.split(".")[0] not in frozen), name
+
+
+def test_freeze_for_mi_rejects_an_unknown_setting():
+    with pytest.raises(ValueError, match="MI setting"):
+        E2THallucStudent(n_channels=4, out_dim=3, target_len=90).freeze_for_mi("all")
+
+
+@pytest.mark.slow
+def test_halluc_stage_starts_from_the_shared_weights_and_keeps_the_hallucinator_on_mi(
+    tmp_path, monkeypatch
+):
+    harness.write_mock_data(tmp_path, subject="s001")
+    cfg = E2TConfig(
+        data_dir=tmp_path,
+        results_dir=tmp_path / "out",
+        whole_epochs=True,
+        me_epochs=1,
+        mi_epochs=1,
+        checkpoints=False,
+        predictions=False,
+        halluc_kd=True,
+    )
+    outdir = tmp_path / "out" / "fold_0" / "s001"
+    outdir.mkdir(parents=True)
+    run = SubjectRun(cfg, "s001", 0, outdir, "cpu")
+    teacher = run.make_model(teacher=True)
+
+    stages = []
+    fit = run.fit
+
+    def recording_fit(stage, model, *args, **kwargs):
+        before = copy.deepcopy(model.state_dict())
+        trained = fit(stage, model, *args, **kwargs)
+        stages.append((stage, before, copy.deepcopy(trained.state_dict())))
+        return trained
+
+    monkeypatch.setattr(run, "fit", recording_fit)
+    train_kd_student(run, teacher, "halluc")
+
+    (me_stage, me_start, _), (mi_stage, mi_start, mi_end) = stages
+    assert (me_stage, mi_stage) == ("ME KD halluc", "halluc KD -> MI")
+    # The EEG part starts from the weights that every other student starts from.
+    for key, value in run.student_init.items():
+        torch.testing.assert_close(me_start[f"eeg_model.{key}"], value)
+    # MI fine-tuning keeps the hallucinator as it was learned on ME and trains the rest.
+    for key in mi_start:
+        if key.startswith("hallucinator."):
+            torch.testing.assert_close(mi_end[key], mi_start[key])
+    assert not torch.equal(mi_end["fusion.0.weight"], mi_start["fusion.0.weight"])
+    names = set(pd.DataFrame(run.results.summary)["model"])
+    assert names == HALLUC_MODELS
+
+
+@pytest.mark.slow
+def test_switching_the_halluc_student_on_changes_no_other_model(tmp_path):
+    harness.write_mock_data(tmp_path, subject="s001")
+    tables = {}
+    for switch in ("--no-halluc-kd", "--halluc-kd"):
+        out = tmp_path / switch.lstrip("-")
+        args = [
+            "--data-dir",
+            str(tmp_path),
+            "--results-dir",
+            str(out),
+            "--folds",
+            "0",
+            "--me-epochs",
+            "1",
+            "--mi-epochs",
+            "1",
+            "--whole-epochs",
+            "--no-b1",
+            "--no-feature-kd",
+            "--no-checkpoints",
+            "--device",
+            "cpu",
+            switch,
+        ]
+        harness.run_cli(args, module="mtp.modeling.e2t.train")
+        subject_dir = out / "fold_0" / "s001"
+        tables[switch] = [
+            pd.read_csv(subject_dir / f"{t}.csv") for t in ("summary", "training_history")
+        ]
+
+    (off_summary, off_history), (on_summary, on_history) = tables.values()
+    assert HALLUC_MODELS.isdisjoint(off_summary["model"])
+    assert HALLUC_MODELS <= set(on_summary["model"])
+    others = ~on_summary["model"].isin(HALLUC_MODELS)
+    pd.testing.assert_frame_equal(on_summary[others].reset_index(drop=True), off_summary)
+
+    # The history gains the hallucination term only in the ME rows of the new student.
+    assert {"train_halluc_kd", "val_halluc_kd"}.isdisjoint(off_history.columns)
+    halluc_rows = on_history["stage"].isin(["ME KD halluc", "halluc KD -> MI"])
+    has_term = on_history["train_halluc_kd"].notna()
+    assert has_term.eq(on_history["stage"].eq("ME KD halluc")).all()
+    pd.testing.assert_frame_equal(
+        on_history.loc[~halluc_rows, off_history.columns].reset_index(drop=True),
+        off_history,
+    )

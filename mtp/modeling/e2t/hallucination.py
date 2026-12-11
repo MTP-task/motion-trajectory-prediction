@@ -18,6 +18,7 @@ from torch import nn
 from mtp.modeling.e2t.models import E2TStudent
 
 HALLUC_HEADS = ("linear", "mlp", "conv")
+HALLUC_MI = ("freeze", "train", "freeze_fusion")
 
 
 class ImuHallucinator(nn.Module):
@@ -109,6 +110,35 @@ class E2THallucStudent(nn.Module):
             nn.ELU(),
             nn.Dropout(dropout),
         )
+
+    @property
+    def feature_projector(self):
+        """The `E2TStudent.feature_projector` of the EEG part, used by the proposed KD loss."""
+        return self.eeg_model.feature_projector
+
+    def freeze_for_mi(self, how="freeze"):
+        """Stop training the parts that MI fine-tuning keeps as they were learned on ME.
+
+        MI trials have no measured IMU to train the hallucinator with, so MI training
+        could turn it into an ordinary layer; keeping it prevents that.
+
+        Parameters
+        ----------
+        how : {"freeze", "train", "freeze_fusion"}
+            "freeze" keeps the hallucinator, "freeze_fusion" also keeps the fusion, and
+            "train" trains every part.
+
+        Returns
+        -------
+        E2THallucStudent
+            The model itself.
+        """
+        if how not in HALLUC_MI:
+            raise ValueError(f"Unknown MI setting {how!r}; expected one of {HALLUC_MI}")
+        frozen = {"freeze": [self.hallucinator], "freeze_fusion": [self.hallucinator, self.fusion]}
+        for part in frozen.get(how, []):
+            part.requires_grad_(False)
+        return self
 
     def forward(self, eeg, return_features=False):
         """Predict velocities from EEG.

@@ -30,14 +30,14 @@ def batch_loss(model, batch, kind, cfg, teacher=None, mode=None):
 
     Parameters
     ----------
-    model : E2TStudent or E2TTeacher
+    model : E2TStudent, E2THallucStudent or E2TTeacher
     batch : tuple of Tensor
         (eeg, y) for kind "mi", otherwise (eeg, imu, y).
     kind : {"mi", "me_control", "teacher", "kd"}
     cfg : E2TConfig
     teacher : E2TTeacher, optional
         Frozen teacher; needed for kind "kd".
-    mode : {"feature", "new"}, optional
+    mode : {"feature", "new", "halluc"}, optional
         KD loss for kind "kd".
 
     Returns
@@ -176,7 +176,7 @@ def train(
     ----------
     stage : str
         Stage name in the logs and the training history.
-    model : E2TStudent or E2TTeacher
+    model : E2TStudent, E2THallucStudent or E2TTeacher
         Trained in place.
     train_loader, val_loader : DataLoader
     cfg : E2TConfig
@@ -190,7 +190,7 @@ def train(
         Learning rate.
     teacher : E2TTeacher, optional
         Frozen teacher for kind "kd".
-    mode : {"feature", "new"}, optional
+    mode : {"feature", "new", "halluc"}, optional
         KD loss for kind "kd".
     log_epoch : callable, optional
         Called with each new history row, for example to send it to wandb.

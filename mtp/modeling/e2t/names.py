@@ -9,8 +9,8 @@ ME_EEG_ONLY = "ME_EEG_only_control"
 B2_ME_TO_MI = "B2_ME_EEG_to_MI"
 TEACHER = "ME_EEG_IMU_teacher"
 # One student per distillation mode of `mtp.modeling.e2t.losses.KD_MODES`.
-KD_ON_ME = {"feature": "ME_KD_feature", "new": "ME_KD_new"}
-KD_TO_MI = {"feature": "Feature_KD_to_MI", "new": "New_KD_to_MI"}
+KD_ON_ME = {"feature": "ME_KD_feature", "new": "ME_KD_new", "halluc": "ME_KD_halluc"}
+KD_TO_MI = {"feature": "Feature_KD_to_MI", "new": "New_KD_to_MI", "halluc": "Halluc_KD_to_MI"}
 
 MI_MODELS = (B1_MI_ONLY, B2_ME_TO_MI, KD_TO_MI["feature"], KD_TO_MI["new"])
 ME_MODELS = (ME_EEG_ONLY, TEACHER, KD_ON_ME["feature"], KD_ON_ME["new"])

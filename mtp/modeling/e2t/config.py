@@ -94,6 +94,17 @@ class E2TConfig:
         the mean validation correlation.
     b1, b2, feature_kd, new_kd : bool
         Which student models to train. The teacher is always trained.
+    halluc_kd : bool
+        Also train the hallucination student (`mtp.modeling.e2t.hallucination`), after
+        the other students. Off by default; it does not change the other models.
+    halluc_weight : float
+        Hallucination student only: weight of the MSE between its IMU-like features and
+        the teacher's IMU features, which the loss compares on ME trials only.
+    halluc_head : {"linear", "mlp", "conv"}
+        Kind of hallucinator; see `mtp.modeling.e2t.hallucination.ImuHallucinator`.
+    halluc_mi : {"freeze", "train", "freeze_fusion"}
+        What MI fine-tuning of the hallucination student keeps as it was learned on
+        ME: the hallucinator, nothing, or the hallucinator and the fusion.
     checkpoints, predictions, plots : bool
         Save model weights, test predictions and MI plots.
     plot_trials : int
@@ -156,6 +167,12 @@ class E2TConfig:
     b2: bool = True
     feature_kd: bool = True
     new_kd: bool = True
+    halluc_kd: bool = False
+    halluc_weight: float = 0.8
+    halluc_head: str = field(default="linear", metadata={"choices": ("linear", "mlp", "conv")})
+    halluc_mi: str = field(
+        default="freeze", metadata={"choices": ("freeze", "train", "freeze_fusion")}
+    )
     checkpoints: bool = True
     predictions: bool = True
     plots: bool = True
@@ -200,6 +217,7 @@ class E2TConfig:
             "teacher_eeg_aux_weight",
             "task_corr_weight",
             "new_task_corr_weight",
+            "halluc_weight",
         )
 
     def _stream_axes(self) -> list[str]:

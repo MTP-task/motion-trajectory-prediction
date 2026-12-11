@@ -19,6 +19,13 @@ the results):
     ME_KD_new             EEG-only student distilled with the proposed three-term loss ...
     New_KD_to_MI          ... then fine-tuned and tested on MI
 
+With --halluc-kd, the hallucination student (`mtp.modeling.e2t.hallucination`) is also
+trained, after the others:
+
+    ME_KD_halluc          EEG-only student that makes IMU-like features, distilled with
+                          the proposed loss plus a term on these features ...
+    Halluc_KD_to_MI       ... then fine-tuned and tested on MI
+
 Only the teacher sees the IMU, and only on ME trials; no MI model ever receives an IMU
 signal. Every student starts from the same initial weights.
 
@@ -46,6 +53,7 @@ from mtp.modeling.device import resolve_device
 from mtp.modeling.e2t import data as e2t_data
 from mtp.modeling.e2t import names
 from mtp.modeling.e2t.config import E2TConfig
+from mtp.modeling.e2t.hallucination import E2THallucStudent
 from mtp.modeling.e2t.losses import KD_MODES
 from mtp.modeling.e2t.models import E2TStudent, E2TTeacher
 from mtp.modeling.e2t.results import (
@@ -89,9 +97,16 @@ def clean_memory():
         torch.cuda.empty_cache()
 
 
-def make_model(cfg, n_channels, out_dim, target_len, teacher=False):
-    """Create an `E2TStudent`, or an `E2TTeacher` if `teacher` is True."""
+def make_model(cfg, n_channels, out_dim, target_len, teacher=False, halluc=False):
+    """Create a model with fresh random weights.
+
+    An `E2TStudent`, an `E2TTeacher` if `teacher` is True, or an `E2THallucStudent` if
+    `halluc` is True.
+    """
     cls = E2TTeacher if teacher else E2TStudent
+    extra = {}
+    if halluc:
+        cls, extra = E2THallucStudent, {"halluc_head": cfg.halluc_head}
     return cls(
         n_channels=n_channels,
         out_dim=out_dim,
@@ -103,6 +118,7 @@ def make_model(cfg, n_channels, out_dim, target_len, teacher=False):
         dropout=cfg.dropout,
         sinc_filters=cfg.sinc_filters,
         sinc_kernel=cfg.sinc_kernel,
+        **extra,
     )
 
 
@@ -210,14 +226,25 @@ class SubjectRun:
             k: v.detach().cpu().clone() for k, v in self.make_model().state_dict().items()
         }
 
-    def make_model(self, teacher=False):
+    def make_model(self, teacher=False, halluc=False):
         """Create a model with fresh random weights; see `make_model`."""
-        return make_model(self.cfg, self.n_channels, self.out_dim, self.target_len, teacher)
+        return make_model(
+            self.cfg, self.n_channels, self.out_dim, self.target_len, teacher, halluc
+        )
 
     def new_student(self):
         """Return an EEG-only student with the initial weights that every student shares."""
         model = self.make_model()
         model.load_state_dict(self.student_init)
+        return model
+
+    def new_halluc_student(self):
+        """Return a hallucination student whose EEG part has the shared initial weights.
+
+        Only its hallucinator and fusion get fresh random weights.
+        """
+        model = self.make_model(halluc=True)
+        model.eeg_model.load_state_dict(self.student_init)
         return model
 
     def fit(self, stage, model, condition, kind, teacher=None, mode=None):
@@ -292,10 +319,19 @@ def train_teacher(run):
 
 
 def train_kd_student(run, teacher, mode):
-    """Distill `teacher` into a student on ME with `mode`, then fine-tune it on MI."""
+    """Distill `teacher` into a student on ME with `mode`, then fine-tune it on MI.
+
+    Mode "halluc" trains an `E2THallucStudent`; its MI fine-tuning keeps the parts that
+    ``cfg.halluc_mi`` names.
+    """
     set_seed(run.cfg.seed + SEED_KD_STAGE)
-    model = run.fit(f"ME KD {mode}", run.new_student(), "ME", "kd", teacher=teacher, mode=mode)
+    # Built after the seed is set, so the new layers of the hallucination student start
+    # from the same weights whichever other models are trained.
+    student = run.new_halluc_student() if mode == "halluc" else run.new_student()
+    model = run.fit(f"ME KD {mode}", student, "ME", "kd", teacher=teacher, mode=mode)
     run.test(names.KD_ON_ME[mode], model, "ME", "kd")
+    if mode == "halluc":
+        model.freeze_for_mi(run.cfg.halluc_mi)
     # Distillation stops here: MI fine-tuning and testing use EEG and MI targets only.
     set_seed(run.cfg.seed + SEED_MI_STAGE)
     model = run.fit(f"{mode} KD -> MI", model, "MI", "mi")
@@ -338,7 +374,7 @@ def run_subject(cfg, subject, fold, fold_dir, device, tracker=None):
     if cfg.b2:
         train_b2(run)
     teacher = train_teacher(run)
-    kd_enabled = {"feature": cfg.feature_kd, "new": cfg.new_kd}
+    kd_enabled = {"feature": cfg.feature_kd, "new": cfg.new_kd, "halluc": cfg.halluc_kd}
     for mode in KD_MODES:
         if kd_enabled[mode]:
             train_kd_student(run, teacher, mode)
