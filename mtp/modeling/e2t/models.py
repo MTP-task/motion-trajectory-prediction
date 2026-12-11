@@ -320,8 +320,9 @@ class E2TTeacher(nn.Module):
         -------
         pred : Tensor, shape (batch, target_len, out_dim)
         features : dict of Tensor
-            "shared": EEG features before fusion; "contextual": fused features after
-            the Transformer. Only if `return_features` is True.
+            "shared": EEG features before fusion; "imu": IMU features before fusion;
+            "contextual": fused features after the Transformer. Only if
+            `return_features` is True.
         aux_pred : Tensor or None
             EEG-only prediction. Only if `return_features` is True.
         """
@@ -338,5 +339,6 @@ class E2TTeacher(nn.Module):
         if compute_aux:
             aux_pred = self.eeg_model.regressor(self.eeg_model.contextualize(shared))
         if return_features:
-            return pred, {"shared": shared, "contextual": contextual}, aux_pred
+            features = {"shared": shared, "imu": imu_features, "contextual": contextual}
+            return pred, features, aux_pred
         return pred

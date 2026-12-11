@@ -176,6 +176,11 @@ def test_model_shapes_and_teacher_eeg_features():
     _, other, _ = teacher(eeg, torch.zeros_like(imu), return_features=True)
     torch.testing.assert_close(features["shared"], other["shared"])
     assert not torch.allclose(features["contextual"], other["contextual"])
+    # Its "imu" features come from the IMU alone.
+    assert features["imu"].shape == (2, 90, 64)
+    _, same_imu, _ = teacher(torch.randn_like(eeg), imu, return_features=True)
+    torch.testing.assert_close(features["imu"], same_imu["imu"])
+    assert not torch.allclose(features["imu"], other["imu"])
 
 
 def test_every_kd_mode_has_model_names():
