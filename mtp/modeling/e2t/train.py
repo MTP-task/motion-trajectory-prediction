@@ -97,29 +97,16 @@ def clean_memory():
         torch.cuda.empty_cache()
 
 
-def make_model(cfg, n_channels, out_dim, target_len, teacher=False, halluc=False):
-    """Create a model with fresh random weights.
+# Every E2T model class, by the name that a checkpoint saves as "model_class".
+MODEL_CLASSES = {cls.__name__: cls for cls in (E2TStudent, E2TTeacher, E2THallucStudent)}
 
-    An `E2TStudent`, an `E2TTeacher` if `teacher` is True, or an `E2THallucStudent` if
-    `halluc` is True.
+
+def make_model(cfg, n_channels, out_dim, target_len, cls=E2TStudent):
+    """Create a `cls` model with fresh random weights; see `E2TStudent.from_config`.
+
+    `cls` is one of the classes in `MODEL_CLASSES`.
     """
-    cls = E2TTeacher if teacher else E2TStudent
-    extra = {}
-    if halluc:
-        cls, extra = E2THallucStudent, {"halluc_head": cfg.halluc_head}
-    return cls(
-        n_channels=n_channels,
-        out_dim=out_dim,
-        target_len=target_len,
-        model_dim=cfg.model_dim,
-        num_heads=cfg.heads,
-        num_layers=cfg.layers,
-        ff_dim=cfg.ff_dim,
-        dropout=cfg.dropout,
-        sinc_filters=cfg.sinc_filters,
-        sinc_kernel=cfg.sinc_kernel,
-        **extra,
-    )
+    return cls.from_config(cfg, n_channels, out_dim, target_len)
 
 
 class SubjectRun:
@@ -226,11 +213,9 @@ class SubjectRun:
             k: v.detach().cpu().clone() for k, v in self.make_model().state_dict().items()
         }
 
-    def make_model(self, teacher=False, halluc=False):
-        """Create a model with fresh random weights; see `make_model`."""
-        return make_model(
-            self.cfg, self.n_channels, self.out_dim, self.target_len, teacher, halluc
-        )
+    def make_model(self, cls=E2TStudent):
+        """Create a `cls` model with fresh random weights; see `make_model`."""
+        return make_model(self.cfg, self.n_channels, self.out_dim, self.target_len, cls)
 
     def new_student(self):
         """Return an EEG-only student with the initial weights that every student shares."""
@@ -243,7 +228,7 @@ class SubjectRun:
 
         Only its hallucinator and fusion get fresh random weights.
         """
-        model = self.make_model(halluc=True)
+        model = self.make_model(E2THallucStudent)
         model.eeg_model.load_state_dict(self.student_init)
         return model
 
@@ -311,7 +296,7 @@ def train_b2(run):
 def train_teacher(run):
     """Train the teacher on ME EEG and IMU, and return it frozen for distillation."""
     set_seed(run.cfg.seed + SEED_ME_STAGE)
-    teacher = run.fit("ME EEG+IMU teacher", run.make_model(teacher=True), "ME", "teacher")
+    teacher = run.fit("ME EEG+IMU teacher", run.make_model(E2TTeacher), "ME", "teacher")
     teacher.eval().requires_grad_(False)
     run.test(names.TEACHER, teacher, "ME", "teacher")
     run.save_checkpoint(names.TEACHER, teacher, teacher=True)

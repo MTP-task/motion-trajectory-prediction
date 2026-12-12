@@ -20,7 +20,7 @@ from mtp.modeling.e2t.hallucination import (
 )
 from mtp.modeling.e2t.losses import kd_student_loss
 from mtp.modeling.e2t.models import E2TStudent, E2TTeacher
-from mtp.modeling.e2t.train import SubjectRun, train_kd_student
+from mtp.modeling.e2t.train import SubjectRun, make_model, train_kd_student
 
 HALLUC_MODELS = {"ME_KD_halluc", "Halluc_KD_to_MI"}
 
@@ -68,6 +68,42 @@ def test_halluc_student_starts_from_the_weights_of_the_other_students():
     eeg = torch.randn(2, 4, 1536)
     _, features = model(eeg, return_features=True)
     torch.testing.assert_close(features["shared"], student.encode_eeg_shared(eeg))
+
+
+@pytest.mark.parametrize("cls", [E2TStudent, E2TTeacher, E2THallucStudent])
+def test_every_model_class_takes_its_settings_from_the_run(cls):
+    cfg = E2TConfig(
+        model_dim=32,
+        heads=2,
+        layers=1,
+        ff_dim=48,
+        dropout=0.1,
+        sinc_filters=4,
+        sinc_kernel=65,
+        halluc_head="mlp",
+    )
+    torch.manual_seed(0)
+    model = make_model(cfg, 4, 9, 90, cls)
+    settings = {
+        "model_dim": 32,
+        "num_heads": 2,
+        "num_layers": 1,
+        "ff_dim": 48,
+        "dropout": 0.1,
+        "sinc_filters": 4,
+        "sinc_kernel": 65,
+    }
+    if cls is E2THallucStudent:
+        settings["halluc_head"] = "mlp"
+    torch.manual_seed(0)
+    expected = cls(n_channels=4, out_dim=9, target_len=90, **settings)
+    # The layers and their sizes and dropout rates (repr), and the initial weights, are
+    # the same as when every setting is passed by hand.
+    assert type(model) is cls
+    assert repr(model) == repr(expected)
+    assert model.state_dict().keys() == expected.state_dict().keys()
+    for key, value in model.state_dict().items():
+        torch.testing.assert_close(value, expected.state_dict()[key])
 
 
 def test_halluc_settings_are_off_by_default_and_checked():
@@ -163,7 +199,7 @@ def test_halluc_stage_starts_from_the_shared_weights_and_keeps_the_hallucinator_
     outdir = tmp_path / "out" / "fold_0" / "s001"
     outdir.mkdir(parents=True)
     run = SubjectRun(cfg, "s001", 0, outdir, "cpu")
-    teacher = run.make_model(teacher=True)
+    teacher = run.make_model(E2TTeacher)
 
     stages = []
     fit = run.fit

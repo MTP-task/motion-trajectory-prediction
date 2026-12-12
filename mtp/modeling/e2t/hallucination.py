@@ -15,7 +15,7 @@ use only ME trials, because the IMU of the MI trials is not a measured movement.
 import torch
 from torch import nn
 
-from mtp.modeling.e2t.models import E2TStudent
+from mtp.modeling.e2t.models import E2TStudent, architecture
 
 HALLUC_HEADS = ("linear", "mlp", "conv")
 HALLUC_MI = ("freeze", "train", "freeze_fusion")
@@ -109,6 +109,16 @@ class E2THallucStudent(nn.Module):
             nn.LayerNorm(model_dim),
             nn.ELU(),
             nn.Dropout(dropout),
+        )
+
+    @classmethod
+    def from_config(cls, cfg, n_channels, out_dim, target_len):
+        """Create the model with fresh random weights; see `E2TStudent.from_config`.
+
+        Besides the architecture, it takes the kind of hallucinator from `cfg`.
+        """
+        return cls(
+            n_channels, out_dim, target_len, **architecture(cfg), halluc_head=cfg.halluc_head
         )
 
     @property
