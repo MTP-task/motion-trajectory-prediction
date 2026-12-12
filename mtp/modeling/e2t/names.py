@@ -12,16 +12,19 @@ TEACHER = "ME_EEG_IMU_teacher"
 KD_ON_ME = {"feature": "ME_KD_feature", "new": "ME_KD_new", "halluc": "ME_KD_halluc"}
 KD_TO_MI = {"feature": "Feature_KD_to_MI", "new": "New_KD_to_MI", "halluc": "Halluc_KD_to_MI"}
 
-MI_MODELS = (B1_MI_ONLY, B2_ME_TO_MI, KD_TO_MI["feature"], KD_TO_MI["new"])
-ME_MODELS = (ME_EEG_ONLY, TEACHER, KD_ON_ME["feature"], KD_ON_ME["new"])
+# Every model a run can train; a run trains only the ones its settings switch on.
+MI_MODELS = (B1_MI_ONLY, B2_ME_TO_MI, *KD_TO_MI.values())
+ME_MODELS = (ME_EEG_ONLY, TEACHER, *KD_ON_ME.values())
 
 LABELS = {
     B1_MI_ONLY: "B1 MI-only",
     B2_ME_TO_MI: "B2 ME→MI",
     KD_TO_MI["feature"]: "MI Feature KD",
     KD_TO_MI["new"]: "MI New KD",
+    KD_TO_MI["halluc"]: "MI Halluc KD",
     ME_EEG_ONLY: "ME EEG-only control",
     TEACHER: "ME EEG+IMU teacher",
     KD_ON_ME["feature"]: "ME Feature KD",
     KD_ON_ME["new"]: "ME New KD",
+    KD_ON_ME["halluc"]: "ME Halluc KD",
 }

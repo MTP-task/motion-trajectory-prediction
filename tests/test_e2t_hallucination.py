@@ -237,3 +237,70 @@ def test_switching_the_halluc_student_on_changes_no_other_model(tmp_path):
         on_history.loc[~halluc_rows, off_history.columns].reset_index(drop=True),
         off_history,
     )
+
+
+def test_report_compares_the_halluc_student_only_when_the_results_have_it():
+    from mtp.modeling.e2t.report import paired_table
+
+    scores = {
+        "B1_MI_only": [0.50, 0.55, 0.60],
+        "B2_ME_EEG_to_MI": [0.52, 0.56, 0.63],
+        "Feature_KD_to_MI": [0.51, 0.58, 0.61],
+        "New_KD_to_MI": [0.53, 0.57, 0.64],
+        "Halluc_KD_to_MI": [0.54, 0.60, 0.62],
+    }
+    rows = [
+        {"subject": f"s{i}", "fold": 0, "model": model, "task": "MI_test", "r_mean": r}
+        | {"rmse_mean": 1.0, "mae_mean": 1.0, "nrmse_mean": 1.0}
+        for model, values in scores.items()
+        for i, r in enumerate(values)
+    ]
+    summary = pd.DataFrame(rows)
+    without = paired_table(summary[summary["model"] != "Halluc_KD_to_MI"])
+    with_halluc = paired_table(summary)
+
+    assert len(without) == 4
+    assert with_halluc["comparison"].tolist()[4:] == [
+        "MI Halluc KD vs B2 ME→MI",
+        "MI Halluc KD vs MI New KD",
+    ]
+    pd.testing.assert_frame_equal(with_halluc.iloc[:4], without)
+    assert with_halluc["mean_diff"].iloc[5] == pytest.approx((0.01 + 0.03 - 0.02) / 3)
+
+
+@pytest.mark.slow
+def test_controls_and_report_include_the_halluc_student(tmp_path):
+    from mtp.modeling.e2t import controls
+    from mtp.modeling.e2t.report import make_report
+
+    harness.write_mock_data(tmp_path, subject="s001")
+    out = tmp_path / "out"
+    args = ["--data-dir", str(tmp_path), "--results-dir", str(out), "--folds", "0"]
+    args += ["--me-epochs", "1", "--mi-epochs", "1", "--whole-epochs", "--device", "cpu"]
+    args += ["--no-b1", "--no-feature-kd", "--halluc-kd"]
+    harness.run_cli(args, module="mtp.modeling.e2t.train")
+    checkpoints = out / "fold_0" / "s001" / "checkpoints"
+    classes = {
+        path.stem: torch.load(path, map_location="cpu", weights_only=False)["model_class"]
+        for path in checkpoints.glob("*.pt")
+    }
+    assert classes == {
+        "B2_ME_EEG_to_MI": "E2TStudent",
+        "ME_EEG_IMU_teacher": "E2TTeacher",
+        "New_KD_to_MI": "E2TStudent",
+        "Halluc_KD_to_MI": "E2THallucStudent",
+    }
+
+    # The controls rebuild the hallucination student; if it does not give its saved
+    # predictions again, this raises.
+    controls.main(["--results-dir", str(out), "--device", "cpu", "--repeats", "1"])
+    per_fold = pd.read_csv(out / "controls" / "controls_per_fold.csv")
+    halluc = per_fold[per_fold["source"] == "Halluc_KD_to_MI"]
+    assert sorted(halluc["eeg"]) == ["other_class", "other_trial", "own"]
+    assert "ME_KD_halluc" in set(per_fold.loc[per_fold["task"] == "ME", "source"])
+
+    report = make_report(out)
+    overall = pd.read_csv(report / "overall_MI.csv")
+    assert "MI Halluc KD" in set(overall["model"])
+    paired = pd.read_csv(report / "paired_MI.csv")
+    assert {"MI Halluc KD vs B2 ME→MI", "MI Halluc KD vs MI New KD"} <= set(paired["comparison"])

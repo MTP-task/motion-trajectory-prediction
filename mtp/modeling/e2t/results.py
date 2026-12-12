@@ -152,6 +152,7 @@ class SubjectResults:
                     k: v.detach().cpu().clone() for k, v in model.state_dict().items()
                 },
                 "model_name": name,
+                "model_class": type(model).__name__,
                 "subject": self.subject,
                 "requires_imu": teacher,
                 "architecture": "E2T SincConv Conv1d Transformer with privileged ME-only IMU",

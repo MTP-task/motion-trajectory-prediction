@@ -397,7 +397,11 @@ def test_controls_rerun_the_saved_models(tmp_path):
 
     per_fold = pd.read_csv(out / "controls" / "controls_per_fold.csv")
     assert set(per_fold["eeg"]) == {"none", "own", "other_trial", "other_class"}
-    assert len(per_fold[per_fold["eeg"] == "other_class"]) == len(controls.MI_MODELS)
+    # Every MI model the run trained is run again, once per kind of other EEG.
+    trained = set(summary.index[summary["task"] == "MI_test"])
+    assert trained == set(controls.MI_MODELS) - {"Halluc_KD_to_MI"}
+    other_class = per_fold.loc[per_fold["eeg"] == "other_class", "source"]
+    assert sorted(other_class) == sorted(trained)
     # The own-EEG rows give the experiment's own scores.
     own = per_fold[per_fold["eeg"] == "own"].set_index("source")
     assert "B1_MI_only" in own.index

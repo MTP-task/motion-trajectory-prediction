@@ -10,7 +10,8 @@ folder and writes to ``<results-dir>/report/``:
 - ``axes_MI.csv``, ``axes_ME.csv``: per axis, the mean r of each model.
 - ``paired_MI.csv``: paired comparisons of the MI models: mean difference in r with
   its 95% confidence interval, the paired t-test p value (not adjusted) and how many
-  subjects improved.
+  subjects improved. The hallucination student (``--halluc-kd``) is compared with B2
+  and with New KD when the results have it.
 - ``axis_tests_MI.csv``: the same comparisons per axis, with p values adjusted for
   the number of axes by Holm's method.
 - ``axes_MI_B1_vs_B2.png`` and ``axes_MI_B2_vs_KD.png``: r per axis, mean ± SD over
@@ -34,12 +35,17 @@ MI_MODELS = {name: names.LABELS[name] for name in names.MI_MODELS}
 ME_MODELS = {name: names.LABELS[name] for name in names.ME_MODELS}
 FEATURE_KD_TO_MI = names.KD_TO_MI["feature"]
 NEW_KD_TO_MI = names.KD_TO_MI["new"]
-# (better, worse): the first model's r minus the second's.
+HALLUC_KD_TO_MI = names.KD_TO_MI["halluc"]
+# (better, worse): the first model's r minus the second's. A comparison is left out when
+# the results lack one of its models, as they lack the hallucination student unless the
+# run used --halluc-kd.
 MI_COMPARISONS = [
     (names.B2_ME_TO_MI, names.B1_MI_ONLY),
     (FEATURE_KD_TO_MI, names.B2_ME_TO_MI),
     (NEW_KD_TO_MI, names.B2_ME_TO_MI),
     (NEW_KD_TO_MI, FEATURE_KD_TO_MI),
+    (HALLUC_KD_TO_MI, names.B2_ME_TO_MI),
+    (HALLUC_KD_TO_MI, NEW_KD_TO_MI),
 ]
 
 
