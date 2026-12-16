@@ -53,7 +53,7 @@ from mtp.modeling.device import resolve_device
 from mtp.modeling.e2t import data as e2t_data
 from mtp.modeling.e2t import names
 from mtp.modeling.e2t.config import E2TConfig
-from mtp.modeling.e2t.hallucination import E2THallucStudent
+from mtp.modeling.e2t.hallucination import E2THallucStudent, hallucination_checks
 from mtp.modeling.e2t.losses import KD_MODES
 from mtp.modeling.e2t.models import E2TStudent, E2TTeacher
 from mtp.modeling.e2t.results import (
@@ -265,6 +265,32 @@ class SubjectRun:
         test_dl = self.loaders[condition][2]
         self.results.evaluate(name, model, test_dl, kind, condition, data, split[2], self.device)
 
+    def check_hallucination(self, student, teacher):
+        """Add the hallucination checks of `student` on the ME test trials to the results.
+
+        See `mtp.modeling.e2t.hallucination.hallucination_checks`.
+        """
+        rows = hallucination_checks(
+            student,
+            teacher,
+            self.me,
+            self.me_split,
+            self.results.slices,
+            self.results.scaling,
+            self.cfg.batch_size,
+            self.device,
+            seed=self.cfg.seed,
+        )
+        self.results.hallucination.extend(rows)
+        for row in rows:
+            log.info(
+                "  hallucination %-12s feature R2=%.4f, residual R2=%.4f, teacher r=%.4f",
+                row["imu_features"],
+                row["feature_r2"],
+                row["feature_residual_r2"],
+                row["teacher_r_mean"],
+            )
+
     def save_checkpoint(self, name, model, teacher=False):
         """Save the weights of `model` with `meta`."""
         self.results.save_checkpoint(name, model, self.meta, teacher=teacher)
@@ -306,8 +332,9 @@ def train_teacher(run):
 def train_kd_student(run, teacher, mode):
     """Distill `teacher` into a student on ME with `mode`, then fine-tune it on MI.
 
-    Mode "halluc" trains an `E2THallucStudent`; its MI fine-tuning keeps the parts that
-    ``cfg.halluc_mi`` names.
+    Mode "halluc" trains an `E2THallucStudent`. After distillation, its IMU-like features
+    are checked on the ME test trials (`SubjectRun.check_hallucination`), and its MI
+    fine-tuning keeps the parts that ``cfg.halluc_mi`` names.
     """
     set_seed(run.cfg.seed + SEED_KD_STAGE)
     # Built after the seed is set, so the new layers of the hallucination student start
@@ -316,6 +343,7 @@ def train_kd_student(run, teacher, mode):
     model = run.fit(f"ME KD {mode}", student, "ME", "kd", teacher=teacher, mode=mode)
     run.test(names.KD_ON_ME[mode], model, "ME", "kd")
     if mode == "halluc":
+        run.check_hallucination(model, teacher)
         model.freeze_for_mi(run.cfg.halluc_mi)
     # Distillation stops here: MI fine-tuning and testing use EEG and MI targets only.
     set_seed(run.cfg.seed + SEED_MI_STAGE)

@@ -4,6 +4,7 @@ import argparse
 import copy
 import dataclasses
 
+import numpy as np
 import pandas as pd
 import pytest
 import torch
@@ -12,15 +13,22 @@ import torch.nn.functional as F
 import harness
 from mtp.config import add_config_arguments, config_from_args
 from mtp.modeling.e2t.config import E2TConfig
+from mtp.modeling.e2t.data import ConditionData, make_loader, reconstruct
 from mtp.modeling.e2t.hallucination import (
     HALLUC_HEADS,
     HALLUC_MI,
+    IMU_FEATURE_KINDS,
     E2THallucStudent,
     ImuHallucinator,
+    feature_r2,
+    hallucination_checks,
+    teacher_with_imu_features,
 )
 from mtp.modeling.e2t.losses import kd_student_loss
 from mtp.modeling.e2t.models import E2TStudent, E2TTeacher
+from mtp.modeling.e2t.results import SubjectResults
 from mtp.modeling.e2t.train import SubjectRun, make_model, train_kd_student
+from mtp.modeling.e2t.training import predict, score
 
 HALLUC_MODELS = {"ME_KD_halluc", "Halluc_KD_to_MI"}
 
@@ -225,12 +233,14 @@ def test_halluc_stage_starts_from_the_shared_weights_and_keeps_the_hallucinator_
     assert not torch.equal(mi_end["fusion.0.weight"], mi_start["fusion.0.weight"])
     names = set(pd.DataFrame(run.results.summary)["model"])
     assert names == HALLUC_MODELS
+    # The checks ran once, after distillation on ME.
+    assert [row["imu_features"] for row in run.results.hallucination] == list(IMU_FEATURE_KINDS)
 
 
 @pytest.mark.slow
 def test_switching_the_halluc_student_on_changes_no_other_model(tmp_path):
     harness.write_mock_data(tmp_path, subject="s001")
-    tables = {}
+    tables, check_files = {}, {}
     for switch in ("--no-halluc-kd", "--halluc-kd"):
         out = tmp_path / switch.lstrip("-")
         args = [
@@ -257,6 +267,12 @@ def test_switching_the_halluc_student_on_changes_no_other_model(tmp_path):
         tables[switch] = [
             pd.read_csv(subject_dir / f"{t}.csv") for t in ("summary", "training_history")
         ]
+        check_files[switch] = [
+            (subject_dir / "hallucination.csv").exists(),
+            (out / "hallucination_all_folds.csv").exists(),
+        ]
+
+    assert check_files == {"--no-halluc-kd": [False, False], "--halluc-kd": [True, True]}
 
     (off_summary, off_history), (on_summary, on_history) = tables.values()
     assert HALLUC_MODELS.isdisjoint(off_summary["model"])
@@ -340,3 +356,91 @@ def test_controls_and_report_include_the_halluc_student(tmp_path):
     assert "MI Halluc KD" in set(overall["model"])
     paired = pd.read_csv(report / "paired_MI.csv")
     assert {"MI Halluc KD vs B2 ME→MI", "MI Halluc KD vs MI New KD"} <= set(paired["comparison"])
+
+
+def test_teacher_with_its_own_imu_features_predicts_as_usual():
+    torch.manual_seed(0)
+    teacher = E2TTeacher(n_channels=4, out_dim=3, target_len=90).eval()
+    eeg, imu = torch.randn(2, 4, 1536), torch.randn(2, 90, 6)
+    pred, features, _ = teacher(eeg, imu, return_features=True)
+    torch.testing.assert_close(teacher_with_imu_features(teacher, eeg, features["imu"]), pred)
+
+
+def test_feature_r2_against_the_timing_only_fake():
+    rng = np.random.default_rng(0)
+    timing = np.tile(rng.normal(size=(2, 30, 4)), (5, 1, 1))
+    trial_part = rng.normal(scale=0.5, size=timing.shape)
+    real = timing + trial_part
+    assert feature_r2(real, real, timing) == (1.0, 1.0)
+    r2, residual_r2 = feature_r2(real, timing, timing)
+    assert 0.5 < r2 < 1.0
+    assert residual_r2 == pytest.approx(0.0)
+    # Recovering half of each trial's own part leaves a quarter of its variance.
+    assert feature_r2(real, timing + 0.5 * trial_part, timing)[1] == pytest.approx(0.75)
+
+
+def make_condition(n_trials=16, n_channels=4, n_samples=1024, n_steps=60, seed=0):
+    rng = np.random.default_rng(seed)
+    y = rng.normal(size=(n_trials, n_steps, 3)).astype(np.float32)
+    imu = rng.normal(size=(n_trials, n_steps, 6)).astype(np.float32)
+    return ConditionData(
+        X=rng.normal(size=(n_trials, n_channels, n_samples)).astype(np.float32),
+        y=y,
+        imu=imu,
+        ids=np.arange(n_trials) % 4,
+        names=["a", "b", "c"],
+        y_scaled=y,
+        imu_scaled=imu,
+    )
+
+
+def test_hallucination_checks_score_each_kind_of_imu_features():
+    torch.manual_seed(0)
+    me = make_condition()
+    # Two overlapping windows of 40 of the 60 velocity samples.
+    slices = [(0, 683, 0, 40), (341, 1024, 20, 60)]
+    split = (np.arange(8), np.arange(8, 12), np.arange(12, 16))
+    scaling = {"target_mean": np.zeros((1, 1, 3)), "target_std": np.ones((1, 1, 3))}
+    student = E2THallucStudent(n_channels=4, out_dim=3, target_len=40)
+    teacher = E2TTeacher(n_channels=4, out_dim=3, target_len=40).eval()
+
+    rows = hallucination_checks(student, teacher, me, split, slices, scaling, 3, "cpu")
+    table = pd.DataFrame(rows).set_index("imu_features")
+
+    assert table.index.tolist() == list(IMU_FEATURE_KINDS)
+    assert table.loc["real", ["feature_r2", "feature_residual_r2"]].tolist() == [1.0, 1.0]
+    assert table.loc["timing", "feature_residual_r2"] == pytest.approx(0.0, abs=1e-6)
+    assert table.loc["other_trial", "feature_r2"] < 1.0
+    # With the real features, the teacher gets its usual scores.
+    test_loader = make_loader(me, split[2], slices, 3, with_imu=True)
+    usual = reconstruct(predict(teacher, test_loader, "teacher", "cpu"), 4, slices, 60)
+    expected, _ = score(me.y[split[2]], usual, me.names, scaling["target_std"])
+    for key, value in expected.items():
+        assert table.loc["real", f"teacher_{key}"] == pytest.approx(value, rel=1e-5)
+    # The timing-only fake is the mean over the training trials of each window.
+    with torch.no_grad():
+        windows = [
+            teacher.imu_encoder(torch.from_numpy(me.imu_scaled[split[0], ys:ye])).mean(dim=0)
+            for _es, _ee, ys, ye in slices
+        ]
+        real = [
+            teacher.imu_encoder(torch.from_numpy(me.imu_scaled[split[2], ys:ye]))
+            for _es, _ee, ys, ye in slices
+        ]
+    timing = np.tile(torch.stack(windows).numpy(), (4, 1, 1))
+    real = torch.stack(real, dim=1).flatten(0, 1).numpy()
+    assert table.loc["timing", "feature_r2"] == pytest.approx(
+        feature_r2(real, timing, timing)[0], rel=1e-4
+    )
+
+
+def test_hallucination_csv_is_written_only_with_checks(tmp_path):
+    results = SubjectResults(E2TConfig(), "s001", 0, tmp_path, {}, [])
+    (tmp_path / "hallucination.csv").write_text("left over from an earlier run\n")
+    results.save(1.0)
+    assert not (tmp_path / "hallucination.csv").exists()
+
+    results.hallucination = [{"imu_features": "real", "feature_r2": 1.0}]
+    results.save(1.0)
+    saved = pd.read_csv(tmp_path / "hallucination.csv")
+    assert saved.columns.tolist() == ["subject", "fold", "imu_features", "feature_r2"]

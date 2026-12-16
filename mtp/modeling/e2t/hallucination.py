@@ -10,15 +10,23 @@ encoder: it makes IMU-like features from the student's own EEG features, one per
 velocity time step. The student never receives the IMU, so it can predict MI trials.
 The loss that compares the IMU-like features with the teacher's real IMU features can
 use only ME trials, because the IMU of the MI trials is not a measured movement.
+
+`hallucination_checks` tests whether the IMU-like features hold more than the timing of
+the movement, on the ME test trials.
 """
 
+import numpy as np
 import torch
 from torch import nn
 
+from mtp.modeling.e2t.controls import other_eeg_sources
+from mtp.modeling.e2t.data import make_loader, reconstruct
 from mtp.modeling.e2t.models import E2TStudent, architecture
+from mtp.modeling.e2t.training import score
 
 HALLUC_HEADS = ("linear", "mlp", "conv")
 HALLUC_MI = ("freeze", "train", "freeze_fusion")
+IMU_FEATURE_KINDS = ("real", "hallucinated", "timing", "other_trial")
 
 
 class ImuHallucinator(nn.Module):
@@ -175,3 +183,150 @@ class E2THallucStudent(nn.Module):
         if return_features:
             return pred, {"shared": shared, "imu_hat": imu_hat, "contextual": contextual}
         return pred
+
+
+def teacher_with_imu_features(teacher, eeg, imu_features):
+    """Predict with the teacher, given IMU features in place of its features of the IMU.
+
+    With the teacher's own features of the IMU, the prediction is that of
+    ``teacher(eeg, imu)``.
+
+    Parameters
+    ----------
+    teacher : E2TTeacher
+    eeg : Tensor, shape (batch, channels, time)
+    imu_features : Tensor, shape (batch, target_len, model_dim)
+
+    Returns
+    -------
+    Tensor, shape (batch, target_len, out_dim)
+    """
+    shared = teacher.eeg_model.encode_eeg_shared(eeg)
+    fused = teacher.fusion(torch.cat([shared, imu_features], dim=-1))
+    return teacher.eeg_model.regressor(teacher.eeg_model.contextualize(fused))
+
+
+def feature_r2(real, fake, timing):
+    """Return how well some features match the teacher's features of the real IMU.
+
+    Parameters
+    ----------
+    real, fake, timing : ndarray, shape (n_windows, window_len, model_dim)
+        The teacher's features of the real IMU, the features to judge, and the
+        timing-only fake (see `hallucination_checks`).
+
+    Returns
+    -------
+    r2 : float
+        ``1 - SS(real - fake) / SS(real - mean of real)``, with the mean of each feature
+        over all windows and time steps, and the sums over all features.
+    residual_r2 : float
+        ``1 - SS(real - fake) / SS(real - timing)``. It is 0 for the timing-only fake,
+        and above 0 only if `fake` holds something about each trial beyond the timing.
+    """
+    real = np.asarray(real, dtype=np.float64)
+    error = np.square(real - fake).sum()
+    total = np.square(real - real.mean(axis=(0, 1), keepdims=True)).sum()
+    beyond_timing = np.square(real - timing).sum()
+    return float(1.0 - error / total), float(1.0 - error / beyond_timing)
+
+
+@torch.no_grad()
+def hallucination_checks(student, teacher, me, split, slices, scaling, batch_size, device, seed=0):
+    """Check the IMU-like features of a hallucination student on the ME test trials.
+
+    Each kind of IMU features is judged in two ways: by its R² against the teacher's
+    features of the real IMU (`feature_r2`), and by the teacher's scores when the
+    teacher is given these features in place of its own (`teacher_with_imu_features`).
+    The kinds are:
+
+    - "real": the teacher's features of the trial's own IMU.
+    - "hallucinated": the student's IMU-like features, made from the trial's EEG.
+    - "timing": the timing-only fake, the mean of the real features of the training
+      trials at the same time step of the same window. It knows when the movement
+      happens, but nothing about the trial itself.
+    - "other_trial": the real features of another test trial.
+
+    A high R² alone shows nothing, because the timing-only fake already reaches one.
+    The hallucinated features hold something about each trial only if they beat the
+    timing-only fake, that is, if their residual R² is above 0.
+
+    Parameters
+    ----------
+    student : E2THallucStudent
+        After distillation on ME.
+    teacher : E2TTeacher
+    me : ConditionData
+        The scaled ME data.
+    split : tuple of ndarray
+        Training, validation and test trial indices of ME.
+    slices : list of tuple
+        Sliding windows from `make_window_slices`.
+    scaling : dict
+        From `scale_condition_data`; the teacher's predictions are unscaled with it.
+    batch_size : int
+    device : str
+    seed : int
+        Seed of the choice of the other trials.
+
+    Returns
+    -------
+    list of dict
+        One row per kind of IMU features: "imu_features", "feature_r2",
+        "feature_residual_r2", and the teacher's "teacher_r_mean", "teacher_rmse_mean",
+        "teacher_mae_mean" and "teacher_nrmse_mean", as in
+        `mtp.modeling.e2t.training.score`.
+    """
+    student.eval()
+    teacher.eval()
+
+    def loader(idx):
+        return make_loader(me, idx, slices, batch_size, with_imu=True)
+
+    def features(idx):
+        real, fake = [], []
+        for eeg, imu, _y in loader(idx):
+            eeg, imu = eeg.to(device), imu.to(device)
+            _, s = student(eeg, return_features=True)
+            _, t, _ = teacher(eeg, imu, return_features=True)
+            real.append(t["imu"].cpu().numpy())
+            fake.append(s["imu_hat"].cpu().numpy())
+        return np.concatenate(real), np.concatenate(fake)
+
+    train_idx, test_idx = split[0], split[2]
+    n_windows, n_test = len(slices), len(test_idx)
+    train_real, _ = features(train_idx)
+    # The windows are in trial-major order, so this averages each window over trials.
+    timing = train_real.reshape(len(train_idx), n_windows, *train_real.shape[1:]).mean(axis=0)
+    real, fake = features(test_idx)
+    other = other_eeg_sources(me.ids[test_idx], "other_trial", np.random.default_rng(seed))
+    kinds = {
+        "real": real,
+        "hallucinated": fake,
+        "timing": np.tile(timing, (n_test, 1, 1)),
+        "other_trial": real.reshape(n_test, n_windows, *real.shape[1:])[other].reshape(real.shape),
+    }
+
+    y_mu, y_sd = scaling["target_mean"], scaling["target_std"]
+    true = me.y[test_idx]
+    rows = []
+    for kind in IMU_FEATURE_KINDS:
+        given = kinds[kind]
+        r2, residual_r2 = feature_r2(real, given, kinds["timing"])
+        windows, start = [], 0
+        for eeg, _imu, _y in loader(test_idx):
+            part = torch.from_numpy(np.ascontiguousarray(given[start : start + len(eeg)]))
+            pred = teacher_with_imu_features(teacher, eeg.to(device), part.to(device))
+            windows.append(pred.cpu().numpy())
+            start += len(eeg)
+        pred = reconstruct(np.concatenate(windows), n_test, slices, true.shape[1]) * y_sd + y_mu
+        scores, _ = score(true, pred, me.names, y_sd)
+        rows.append(
+            {
+                "imu_features": kind,
+                "feature_r2": r2,
+                "feature_residual_r2": residual_r2,
+                **{f"teacher_{k}": v for k, v in scores.items()},
+            }
+        )
+    return rows
