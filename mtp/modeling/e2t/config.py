@@ -93,7 +93,8 @@ class E2TConfig:
         What selects the best epoch: total validation loss, its supervised part, or
         the mean validation correlation.
     b1, b2, feature_kd, new_kd : bool
-        Which student models to train. The teacher is always trained.
+        Which student models to train. The teacher is always trained, unless
+        `reuse_teacher_from` is given.
     halluc_kd : bool
         Also train the hallucination student (`mtp.modeling.e2t.hallucination`), after
         the other students. Off by default; it does not change the other models.
@@ -105,6 +106,10 @@ class E2TConfig:
     halluc_mi : {"freeze", "train", "freeze_fusion"}
         What MI fine-tuning of the hallucination student keeps as it was learned on
         ME: the hallucinator, nothing, or the hallucinator and the fusion.
+    reuse_teacher_from : str
+        Results folder of an earlier run. If given, each subject and fold loads the
+        teacher that this run saved, instead of training it again; see
+        `mtp.modeling.e2t.train.reuse_teacher`. Empty trains the teacher.
     checkpoints, predictions, plots : bool
         Save model weights, test predictions and MI plots.
     plot_trials : int
@@ -173,6 +178,13 @@ class E2TConfig:
     halluc_mi: str = field(
         default="freeze", metadata={"choices": ("freeze", "train", "freeze_fusion")}
     )
+    reuse_teacher_from: str = field(
+        default="",
+        metadata={
+            "help": "results folder of an earlier run whose saved teachers to load "
+            "instead of training them; default: train the teacher"
+        },
+    )
     checkpoints: bool = True
     predictions: bool = True
     plots: bool = True
@@ -219,6 +231,12 @@ class E2TConfig:
             "new_task_corr_weight",
             "halluc_weight",
         )
+        if self.reuse_teacher_from and (
+            Path(self.reuse_teacher_from).resolve() == self.results_dir.resolve()
+        ):
+            # This run writes new tables into results_dir, which would replace the
+            # tables of the run that the teachers come from.
+            raise ValueError("reuse_teacher_from must be another folder than results_dir")
 
     def _stream_axes(self) -> list[str]:
         return [

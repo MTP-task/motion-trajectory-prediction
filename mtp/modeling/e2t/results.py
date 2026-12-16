@@ -84,6 +84,11 @@ class SubjectResults:
         data : ConditionData
         test_idx : ndarray of int
         device : str
+
+        Returns
+        -------
+        ndarray, shape (n_test_trials, n_steps, n_outputs)
+            The prediction of each test trial, in velocity units.
         """
         y_mu, y_sd = self.scaling["target_mean"], self.scaling["target_std"]
         windows = predict(model, loader, kind, device)
@@ -115,6 +120,7 @@ class SubjectResults:
             results["rmse_mean"],
             results["mae_mean"],
         )
+        return pred
 
     def _plot(self, name, true, pred, names):
         import matplotlib
