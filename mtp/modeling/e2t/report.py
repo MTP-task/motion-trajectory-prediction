@@ -16,6 +16,8 @@ folder and writes to ``<results-dir>/report/``:
   the number of axes by Holm's method.
 - ``axes_MI_B1_vs_B2.png`` and ``axes_MI_B2_vs_KD.png``: r per axis, mean ± SD over
   subjects, with the subjects as dots and stars for Holm-adjusted p < .05, .01, .001.
+  A figure is left out when the results have none of its models, as the results of a
+  run that trains only the hallucination student have not.
 
 Every subject counts once: its score is the mean over the folds it finished. Only
 subjects with the same folds finished for all models are compared.
@@ -47,6 +49,9 @@ MI_COMPARISONS = [
     (HALLUC_KD_TO_MI, names.B2_ME_TO_MI),
     (HALLUC_KD_TO_MI, NEW_KD_TO_MI),
 ]
+# The keys of `paired_comparison`, so that a table without comparisons still has its
+# columns and can be read back.
+COMPARISON_COLUMNS = ["mean_diff", "ci_low", "ci_high", "p", "improved", "n"]
 
 
 def subject_means(df, keys):
@@ -157,7 +162,7 @@ def paired_table(summary, task="MI", comparisons=MI_COMPARISONS):
         rows.append(
             {"comparison": f"{label[a]} vs {label[b]}", **paired_comparison(wide[a], wide[b])}
         )
-    return pd.DataFrame(rows)
+    return pd.DataFrame(rows, columns=["comparison", *COMPARISON_COLUMNS])
 
 
 def axis_tests(axes, task="MI", comparisons=MI_COMPARISONS):
@@ -178,7 +183,7 @@ def axis_tests(axes, task="MI", comparisons=MI_COMPARISONS):
         for r, ph in zip(part, p_holm):
             r["p_holm"] = ph
         rows.extend(part)
-    return pd.DataFrame(rows)
+    return pd.DataFrame(rows, columns=["comparison", "axis", *COMPARISON_COLUMNS, "p_holm"])
 
 
 def _stars(p):
@@ -274,20 +279,26 @@ def make_report(results_dir):
 
     n = summary["subject"].nunique()
     folds = summary["fold"].nunique()
-    axis_figure(
-        axes,
-        [names.B1_MI_ONLY, names.B2_ME_TO_MI],
-        tests,
-        f"E2T — MI — B1 MI-only vs B2 ME→MI ({n} subjects, {folds} folds)",
-        out / "axes_MI_B1_vs_B2.png",
-    )
-    axis_figure(
-        axes,
-        [names.B2_ME_TO_MI, FEATURE_KD_TO_MI, NEW_KD_TO_MI],
-        tests,
-        f"E2T — MI — B2 ME→MI vs Feature KD vs New KD ({n} subjects, {folds} folds)",
-        out / "axes_MI_B2_vs_KD.png",
-    )
+    mi_models = set(axes.loc[axes["task"] == "MI_test", "model"])
+    figures = [
+        ([names.B1_MI_ONLY, names.B2_ME_TO_MI], "B1 MI-only vs B2 ME→MI", "axes_MI_B1_vs_B2.png"),
+        (
+            [names.B2_ME_TO_MI, FEATURE_KD_TO_MI, NEW_KD_TO_MI],
+            "B2 ME→MI vs Feature KD vs New KD",
+            "axes_MI_B2_vs_KD.png",
+        ),
+    ]
+    for models, compared, filename in figures:
+        # Without any of its models, the figure would have no points.
+        if mi_models.isdisjoint(models):
+            continue
+        axis_figure(
+            axes,
+            models,
+            tests,
+            f"E2T — MI — {compared} ({n} subjects, {folds} folds)",
+            out / filename,
+        )
     return out
 
 

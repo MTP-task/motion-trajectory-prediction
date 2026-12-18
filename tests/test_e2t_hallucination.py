@@ -320,6 +320,46 @@ def test_report_compares_the_halluc_student_only_when_the_results_have_it():
     assert with_halluc["mean_diff"].iloc[5] == pytest.approx((0.01 + 0.03 - 0.02) / 3)
 
 
+@pytest.mark.parametrize(
+    ("models", "n_comparisons", "figures"),
+    [
+        (["New_KD_to_MI", "Halluc_KD_to_MI"], 1, ["axes_MI_B2_vs_KD.png"]),
+        (["Halluc_KD_to_MI"], 0, []),
+    ],
+)
+def test_report_of_a_run_that_trains_only_some_students(tmp_path, models, n_comparisons, figures):
+    from mtp.modeling.e2t import report
+
+    # The two folders of the pilot: the hallucination student with and without New KD.
+    # Each also has the ME scores of the teacher, which it loads and tests again.
+    scores = {"New_KD_to_MI": [0.53, 0.57, 0.64], "Halluc_KD_to_MI": [0.54, 0.60, 0.62]}
+    scores["ME_EEG_IMU_teacher"] = [0.90, 0.88, 0.87]
+    summary, axes = [], []
+    for model in ["ME_EEG_IMU_teacher", *models]:
+        task = "ME_test" if model == "ME_EEG_IMU_teacher" else "MI_test"
+        for i, r in enumerate(scores[model]):
+            row = {"subject": f"s{i}", "fold": 0, "model": model, "task": task}
+            summary.append(
+                row | {"r_mean": r, "rmse_mean": 1.0, "mae_mean": 1.0, "nrmse_mean": 1.0}
+            )
+            axes += [
+                row | {"axis": axis, "r": r - k / 10}
+                for k, axis in enumerate(("wirst_Vx", "wirst_Vy"))
+            ]
+    pd.DataFrame(summary).to_csv(tmp_path / "summary_all_folds.csv", index=False)
+    pd.DataFrame(axes).to_csv(tmp_path / "axis_metrics_all_folds.csv", index=False)
+
+    report.main(["--results-dir", str(tmp_path)])
+
+    out = tmp_path / "report"
+    paired = pd.read_csv(out / "paired_MI.csv")
+    tests = pd.read_csv(out / "axis_tests_MI.csv")
+    assert list(paired.columns) == ["comparison", *report.paired_comparison([0, 1], [1, 1])]
+    assert list(tests.columns) == ["comparison", "axis", *report.COMPARISON_COLUMNS, "p_holm"]
+    assert (len(paired), len(tests)) == (n_comparisons, 2 * n_comparisons)
+    assert sorted(path.name for path in out.glob("*.png")) == figures
+
+
 @pytest.mark.slow
 def test_controls_and_report_include_the_halluc_student(tmp_path):
     from mtp.modeling.e2t import controls
