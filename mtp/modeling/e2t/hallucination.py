@@ -79,6 +79,9 @@ class E2THallucStudent(nn.Module):
     ----------
     halluc_head : {"linear", "mlp", "conv"}
         Kind of `ImuHallucinator`.
+    halluc_time : bool
+        Add the position code of the Transformer (``eeg_model.pos``) to the EEG
+        features that the hallucinator receives. It adds no weights.
 
     The other parameters are those of `E2TStudent`.
     """
@@ -96,6 +99,7 @@ class E2THallucStudent(nn.Module):
         sinc_filters=8,
         sinc_kernel=251,
         halluc_head="linear",
+        halluc_time=False,
     ):
         super().__init__()
         self.eeg_model = E2TStudent(
@@ -111,6 +115,7 @@ class E2THallucStudent(nn.Module):
             sinc_kernel=sinc_kernel,
         )
         self.hallucinator = ImuHallucinator(model_dim, dropout, kind=halluc_head)
+        self.halluc_time = halluc_time
         # The same layout as E2TTeacher.fusion.
         self.fusion = nn.Sequential(
             nn.Linear(model_dim * 2, model_dim),
@@ -123,10 +128,16 @@ class E2THallucStudent(nn.Module):
     def from_config(cls, cfg, n_channels, out_dim, target_len):
         """Create the model with fresh random weights; see `E2TStudent.from_config`.
 
-        Besides the architecture, it takes the kind of hallucinator from `cfg`.
+        Besides the architecture, it takes the kind of hallucinator and whether it gets
+        the time code from `cfg`.
         """
         return cls(
-            n_channels, out_dim, target_len, **architecture(cfg), halluc_head=cfg.halluc_head
+            n_channels,
+            out_dim,
+            target_len,
+            **architecture(cfg),
+            halluc_head=cfg.halluc_head,
+            halluc_time=cfg.halluc_time,
         )
 
     @property
@@ -176,7 +187,9 @@ class E2THallucStudent(nn.Module):
             `return_features` is True.
         """
         shared = self.eeg_model.encode_eeg_shared(eeg)
-        imu_hat = self.hallucinator(shared)
+        # The EEG features carry no position code before the Transformer, but the
+        # teacher's IMU features depend mostly on the time within the trial.
+        imu_hat = self.hallucinator(self.eeg_model.pos(shared) if self.halluc_time else shared)
         fused = self.fusion(torch.cat([shared, imu_hat], dim=-1))
         contextual = self.eeg_model.contextualize(fused)
         pred = self.eeg_model.regressor(contextual)

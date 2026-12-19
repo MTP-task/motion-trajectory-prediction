@@ -141,6 +141,39 @@ def test_halluc_settings_are_off_by_default_and_checked():
             E2TConfig(**bad)
 
 
+def test_halluc_time_gives_the_hallucinator_the_position_code():
+    from mtp.modeling.e2t.results import config_dict
+    from mtp.modeling.e2t.train import teacher_setting_differences
+
+    assert E2TConfig().halluc_time is False
+    parser = argparse.ArgumentParser()
+    add_config_arguments(parser, E2TConfig)
+    cfg = config_from_args(parser.parse_args(["--halluc-time"]), E2TConfig)
+    assert cfg.halluc_time is True
+
+    torch.manual_seed(0)
+    with_time = make_model(cfg, 4, 9, 90, E2THallucStudent).eval()
+    torch.manual_seed(0)
+    without = make_model(E2TConfig(), 4, 9, 90, E2THallucStudent).eval()
+    # The code adds no weights: both start alike, and checkpoints of either load in both.
+    assert with_time.state_dict().keys() == without.state_dict().keys()
+    for key, value in with_time.state_dict().items():
+        torch.testing.assert_close(value, without.state_dict()[key])
+
+    eeg = torch.randn(2, 4, 1536)
+    _, features = with_time(eeg, return_features=True)
+    _, plain = without(eeg, return_features=True)
+    torch.testing.assert_close(features["shared"], plain["shared"])
+    position = with_time.eeg_model.pos(features["shared"])
+    torch.testing.assert_close(features["imu_hat"], with_time.hallucinator(position))
+    assert not torch.allclose(features["imu_hat"], plain["imu_hat"])
+
+    # A teacher saved before this setting existed can be reused by a run that sets it.
+    saved = config_dict(E2TConfig())
+    del saved["halluc_time"]
+    assert teacher_setting_differences(saved, cfg) == []
+
+
 def test_halluc_loss_is_the_new_kd_loss_plus_the_imu_term():
     torch.manual_seed(0)
     student = E2THallucStudent(n_channels=4, out_dim=3, target_len=90).eval()

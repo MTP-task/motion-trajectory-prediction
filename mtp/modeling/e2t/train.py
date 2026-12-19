@@ -349,7 +349,7 @@ NOT_TEACHER_SETTINGS = frozenset(
         # MI training, and the students.
         *("mi_epochs", "mi_lr", "new_task_corr_weight", "feature_weight", "traj_weight"),
         *("temporal_weight", "b1", "b2", "feature_kd", "new_kd"),
-        *("halluc_kd", "halluc_weight", "halluc_head", "halluc_mi"),
+        *("halluc_kd", "halluc_weight", "halluc_head", "halluc_time", "halluc_mi"),
         # What is saved and logged, and where the run computes.
         *("checkpoints", "predictions", "plots", "plot_trials", "log_every", "wandb"),
         *("torch_threads", "device"),

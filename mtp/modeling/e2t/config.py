@@ -103,6 +103,9 @@ class E2TConfig:
         the teacher's IMU features, which the loss compares on ME trials only.
     halluc_head : {"linear", "mlp", "conv"}
         Kind of hallucinator; see `mtp.modeling.e2t.hallucination.ImuHallucinator`.
+    halluc_time : bool
+        Give the hallucinator the time within the trial: the position code that the
+        Transformer adds later is added to the EEG features it receives. Off by default.
     halluc_mi : {"freeze", "train", "freeze_fusion"}
         What MI fine-tuning of the hallucination student keeps as it was learned on
         ME: the hallucinator, nothing, or the hallucinator and the fusion.
@@ -175,6 +178,7 @@ class E2TConfig:
     halluc_kd: bool = False
     halluc_weight: float = 0.8
     halluc_head: str = field(default="linear", metadata={"choices": ("linear", "mlp", "conv")})
+    halluc_time: bool = False
     halluc_mi: str = field(
         default="freeze", metadata={"choices": ("freeze", "train", "freeze_fusion")}
     )
