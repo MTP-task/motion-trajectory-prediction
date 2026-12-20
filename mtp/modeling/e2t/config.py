@@ -104,8 +104,11 @@ class E2TConfig:
     halluc_head : {"linear", "mlp", "conv"}
         Kind of hallucinator; see `mtp.modeling.e2t.hallucination.ImuHallucinator`.
     halluc_time : bool
-        Give the hallucinator the time within the trial: the position code that the
-        Transformer adds later is added to the EEG features it receives. Off by default.
+        Give the hallucinator the position within the window: the position code that
+        the Transformer adds later is added to the EEG features it receives. With
+        sliding windows, this is not the time within the trial, because windows that
+        start at different times get the same code; it is the time within the trial
+        only with `whole_epochs`. Off by default.
     halluc_mi : {"freeze", "train", "freeze_fusion"}
         What MI fine-tuning of the hallucination student keeps as it was learned on
         ME: the hallucinator, nothing, or the hallucinator and the fusion.

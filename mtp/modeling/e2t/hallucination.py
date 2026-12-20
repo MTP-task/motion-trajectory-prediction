@@ -81,7 +81,9 @@ class E2THallucStudent(nn.Module):
         Kind of `ImuHallucinator`.
     halluc_time : bool
         Add the position code of the Transformer (``eeg_model.pos``) to the EEG
-        features that the hallucinator receives. It adds no weights.
+        features that the hallucinator receives. It adds no weights. The code gives
+        the position within the window, which is the time within the trial only when
+        the model receives whole trials.
 
     The other parameters are those of `E2TStudent`.
     """
@@ -188,7 +190,8 @@ class E2THallucStudent(nn.Module):
         """
         shared = self.eeg_model.encode_eeg_shared(eeg)
         # The EEG features carry no position code before the Transformer, but the
-        # teacher's IMU features depend mostly on the time within the trial.
+        # teacher's IMU features depend mostly on the time. The code tells only the
+        # position within the window, not the time within the trial.
         imu_hat = self.hallucinator(self.eeg_model.pos(shared) if self.halluc_time else shared)
         fused = self.fusion(torch.cat([shared, imu_hat], dim=-1))
         contextual = self.eeg_model.contextualize(fused)
