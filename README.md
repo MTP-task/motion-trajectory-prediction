@@ -102,6 +102,7 @@ For every subject it trains:
 | `ME_EEG_IMU_teacher` | A teacher that sees EEG and IMU, trained on ME |
 | `ME_KD_feature` → `Feature_KD_to_MI` | An EEG-only student that learns from the labels and from the teacher's predictions and fused features, then fine-tuned on MI |
 | `ME_KD_new` → `New_KD_to_MI` | As above, but it copies the teacher's EEG-only features and also matches the shape of its curves over time (CCC) |
+| `ME_KD_halluc` → `Halluc_KD_to_MI` | Only with `--halluc-kd`: an EEG-only student that also turns its EEG features into IMU-like features. It learns as `ME_KD_new` does, and also learns to make these features like the teacher's IMU features (see [The hallucination student](#the-hallucination-student)) |
 
 Only the teacher ever sees the IMU, and only on ME trials. All students start from the same weights. Instead of one split, the experiment uses 5-fold cross-validation: each trial is tested in exactly one fold, and the results are given as mean and standard deviation over the folds. The code was developed from our script `run_e2t_kd_all_subjects_kfold.py`, and it gives the same results.
 
@@ -171,6 +172,7 @@ Results go to `reports/e2t_kd/` (change it with `--results-dir`):
 - `fold_<k>/<subject>/`: `summary.csv` (r, RMSE, MAE and NRMSE of each model), `axis_metrics.csv` (the same per joint and axis), `training_history.csv` (losses of every epoch), `run.log`, `run_config.json` (the settings, the git commit of the code and the library versions), `split_indices.npz`, and the folders `predictions/` and `checkpoints/`
 - `fold_<k>/*_all_subjects.csv`: the tables of all finished subjects in that fold
 - `*_all_folds.csv` and `*_mean_std_by_subject.csv`: all folds, and the mean and SD over folds per subject and model
+- With `--halluc-kd`, also `fold_<k>/<subject>/hallucination.csv` and `hallucination_all_folds.csv` (see [The hallucination student](#the-hallucination-student))
 
 `--target-stream` sets what the models predict. The default, `all_xyz`, is the 9 joint velocities: x, y and z of the shoulder, elbow and wrist. `shoulder`, `elbow` and `wrist` give one joint, and `shoulder_elbow`, `shoulder_wrist` and `elbow_wrist` two. `imu` gives the 6 IMU signals, and `all_kin` all 15 outputs, as in our results slides. The teacher always receives the IMU signals as input, so when they are also outputs it can copy them, and its scores on them are not a fair comparison with the students.
 
@@ -214,6 +216,44 @@ Two further scores show whether a prediction contains information about the tria
 - `class_accuracy`: how often a prediction is closest to the template of its own ball (chance is about 0.25). The model's average prediction is subtracted first, so a bias that the model has on every trial does not decide the ball.
 
 The tables are saved in `controls/` in the results folder. The command can be run while the experiment is in progress: it skips the subjects and folds that are already done.
+
+#### The hallucination student
+
+`--halluc-kd` also trains a hallucination student, after the other models. It is off by default, and switching it on does not change the results of the other models. The idea comes from Vanajamba and Surendran (2026), "Knowledge-Distilled Conformer for On-Device Sleep Assessment", *Informatics* 13, 166. Their EEG-only student makes fake EOG and EMG features, and learns to make them like those of a teacher that receives the real signals.
+
+In our version:
+
+- The student has the EEG part of the other students and starts from the same weights. A hallucinator turns its EEG features into IMU-like features, one for each velocity sample. These are fused with the EEG features as in the teacher, and the student has its own Transformer and output layer.
+- On ME, its loss is that of `ME_KD_new` plus `--halluc-weight` (default 0.8) times the mean squared error between its IMU-like features and the teacher's IMU features. The MI files also contain IMU arrays, but like the MI targets they are not measured during the trial, so this term uses ME trials only.
+- `--halluc-head` sets the hallucinator: `linear` (the default, one linear layer applied to each time step), `mlp` (two linear layers) or `conv` (a convolution over 9 time steps).
+- `--halluc-time` adds the position code of the Transformer to the EEG features that the hallucinator receives. Without it (the default), the hallucinator receives no position code, because the models add this code only later, in the Transformer. The code gives the position within the 3-second window, not the time within the trial: windows that start at different times get the same code. Only with `--whole-epochs` is it the time within the trial. The option adds no weights.
+- `--halluc-mi` sets what MI fine-tuning keeps as it was learned on ME: `freeze` (the default) keeps the hallucinator, `freeze_fusion` also keeps the fusion, and `train` keeps nothing.
+- The student never receives the IMU signals.
+
+After distillation on ME, the run checks whether the IMU-like features contain more than the timing of the movement. `hallucination.csv` in each subject folder, combined in `hallucination_all_folds.csv`, has one row for each of four kinds of IMU features, on the ME test trials:
+
+| `imu_features` | What it is |
+|---|---|
+| `real` | The teacher's features of the trial's own IMU signals |
+| `hallucinated` | The student's IMU-like features, made from the trial's EEG |
+| `timing` | The mean of the real features over the ME training trials, at each time step of each window. It knows when the movement happens, but nothing about the trial |
+| `other_trial` | The real features of another test trial |
+
+- `feature_r2`: R² of these features against the real ones.
+- `feature_residual_r2`: 1 − SS(real − these) / SS(real − timing). It is 0 for the `timing` features and 1 for the `real` ones, and above 0 only if the features contain something about the trial beyond the timing.
+- `teacher_r_mean`, `teacher_rmse_mean`, `teacher_mae_mean` and `teacher_nrmse_mean`: the scores of the frozen teacher when it is given these features in place of its own IMU features.
+
+The hallucinated features contain information about the trial only if their `feature_residual_r2` is above 0 and the teacher scores better with them than with the `timing` features. A high `feature_r2` alone shows nothing, because the `timing` features already reach a high value. Compare the teacher's scores only between the kinds of features: with the `real` features the teacher receives the IMU, so its scores are not a fair comparison with the students. As for every model, also compare `Halluc_KD_to_MI` with the controls above, because a prediction that ignores the EEG already scores a high r.
+
+#### Reusing the teachers of an earlier run
+
+`--reuse-teacher-from DIR` makes each subject and fold load the teacher that an earlier run saved in `DIR`, instead of training it again. The new students then learn from the same teacher as the students of that run. For example, to train only the hallucination student for three subjects in fold 0:
+
+```bash
+python -m mtp.modeling.e2t.train --subject s008 s009 s010 --folds 0 --no-b1 --no-b2 --no-feature-kd --no-new-kd --halluc-kd --reuse-teacher-from reports/e2t_kd --results-dir reports/e2t_halluc_pilot
+```
+
+A saved teacher is used only if the new run has the same settings for the teacher, the same trials in each split and the same windows and scaling, and if the teacher gives its saved ME test predictions again. Otherwise that subject fails, and the error lists what differs. Settings that do not change the teacher, such as those of MI training and of the students, may differ. The teacher is tested and saved again in the new folder. On the same device and with the same library versions, the results are then the same as those of a run that trains the teacher. The new folder contains only the models of the new run. `DIR` must be another folder than `--results-dir`.
 
 #### Logging to Weights & Biases
 
@@ -301,15 +341,16 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the code style and how to work with t
         │   ├── linear.py      <- Baseline 0
         │   └── results.py     <- Result tables and the Excel export
         └── e2t
-            ├── train.py    <- Command-line entry point
-            ├── config.py   <- Settings of a run (E2TConfig)
-            ├── models.py   <- E2T, its EEG-only student and its EEG+IMU teacher
-            ├── losses.py   <- Regression loss and the two distillation losses
-            ├── data.py     <- Model input, cross-validation splits, sliding windows
-            ├── training.py <- Training loop, prediction and scoring
-            ├── results.py  <- Checkpoints, predictions, plots and CSV tables
-            ├── names.py    <- Model names in the results and their labels
-            ├── tracking.py <- Optional logging to Weights & Biases
-            ├── report.py   <- Summary tables and figures of a finished run
-            └── controls.py <- No-EEG baselines and other-trial-EEG controls of a run
+            ├── train.py         <- Command-line entry point
+            ├── config.py        <- Settings of a run (E2TConfig)
+            ├── models.py        <- E2T, its EEG-only student and its EEG+IMU teacher
+            ├── hallucination.py <- The hallucination student and the checks of its IMU-like features
+            ├── losses.py        <- Regression loss and the distillation losses
+            ├── data.py          <- Model input, cross-validation splits, sliding windows
+            ├── training.py      <- Training loop, prediction and scoring
+            ├── results.py       <- Checkpoints, predictions, plots and CSV tables
+            ├── names.py         <- Model names in the results and their labels
+            ├── tracking.py      <- Optional logging to Weights & Biases
+            ├── report.py        <- Summary tables and figures of a finished run
+            └── controls.py      <- No-EEG baselines and other-trial-EEG controls of a run
 ```

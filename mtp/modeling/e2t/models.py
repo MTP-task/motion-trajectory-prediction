@@ -118,6 +118,30 @@ class SinusoidalPositionalEncoding(nn.Module):
         return x + self.pe[:, : x.size(1)].to(dtype=x.dtype, device=x.device)
 
 
+def architecture(cfg):
+    """Return the architecture settings of a run as arguments of the E2T models.
+
+    Parameters
+    ----------
+    cfg : E2TConfig
+
+    Returns
+    -------
+    dict
+        ``model_dim``, ``num_heads``, ``num_layers``, ``ff_dim``, ``dropout``,
+        ``sinc_filters`` and ``sinc_kernel``.
+    """
+    return {
+        "model_dim": cfg.model_dim,
+        "num_heads": cfg.heads,
+        "num_layers": cfg.layers,
+        "ff_dim": cfg.ff_dim,
+        "dropout": cfg.dropout,
+        "sinc_filters": cfg.sinc_filters,
+        "sinc_kernel": cfg.sinc_kernel,
+    }
+
+
 class E2TStudent(nn.Module):
     """E2T model that predicts velocities from EEG alone.
 
@@ -187,6 +211,15 @@ class E2TStudent(nn.Module):
         self.feature_projector = nn.Linear(model_dim, model_dim)
         nn.init.eye_(self.feature_projector.weight)
         nn.init.zeros_(self.feature_projector.bias)
+
+    @classmethod
+    def from_config(cls, cfg, n_channels, out_dim, target_len):
+        """Create the model with fresh random weights and the architecture of `cfg`.
+
+        Every E2T model class has this method and takes from `cfg` the settings that it
+        needs, so the code that creates a model only has to choose the class.
+        """
+        return cls(n_channels, out_dim, target_len, **architecture(cfg))
 
     def encode_eeg_shared(self, eeg):
         """Return the EEG features before the Transformer, shape (batch, target_len, model_dim).
@@ -304,6 +337,11 @@ class E2TTeacher(nn.Module):
             nn.Dropout(dropout),
         )
 
+    @classmethod
+    def from_config(cls, cfg, n_channels, out_dim, target_len):
+        """Create the model with fresh random weights; see `E2TStudent.from_config`."""
+        return cls(n_channels, out_dim, target_len, **architecture(cfg))
+
     def forward(self, eeg, imu, return_features=False, compute_aux=False):
         """Predict velocities from EEG and IMU.
 
@@ -320,8 +358,9 @@ class E2TTeacher(nn.Module):
         -------
         pred : Tensor, shape (batch, target_len, out_dim)
         features : dict of Tensor
-            "shared": EEG features before fusion; "contextual": fused features after
-            the Transformer. Only if `return_features` is True.
+            "shared": EEG features before fusion; "imu": IMU features before fusion;
+            "contextual": fused features after the Transformer. Only if
+            `return_features` is True.
         aux_pred : Tensor or None
             EEG-only prediction. Only if `return_features` is True.
         """
@@ -338,5 +377,6 @@ class E2TTeacher(nn.Module):
         if compute_aux:
             aux_pred = self.eeg_model.regressor(self.eeg_model.contextualize(shared))
         if return_features:
-            return pred, {"shared": shared, "contextual": contextual}, aux_pred
+            features = {"shared": shared, "imu": imu_features, "contextual": contextual}
+            return pred, features, aux_pred
         return pred

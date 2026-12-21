@@ -19,6 +19,19 @@ the results):
     ME_KD_new             EEG-only student distilled with the proposed three-term loss ...
     New_KD_to_MI          ... then fine-tuned and tested on MI
 
+With --halluc-kd, the hallucination student (`mtp.modeling.e2t.hallucination`) is also
+trained, after the others:
+
+    ME_KD_halluc          EEG-only student that makes IMU-like features, distilled with
+                          the proposed loss plus a term on these features ...
+    Halluc_KD_to_MI       ... then fine-tuned and tested on MI
+
+With --reuse-teacher-from DIR, each subject and fold loads the teacher that an earlier
+run saved in DIR, instead of training it again (see `reuse_teacher`). For example, to
+train only the hallucination student for three subjects in fold 0:
+
+    python -m mtp.modeling.e2t.train --subject s008 s009 s010 --folds 0 --no-b1 --no-b2 --no-feature-kd --no-new-kd --halluc-kd --reuse-teacher-from reports/e2t_kd --results-dir reports/e2t_halluc_pilot
+
 Only the teacher sees the IMU, and only on ME trials; no MI model ever receives an IMU
 signal. Every student starts from the same initial weights.
 
@@ -32,6 +45,7 @@ logged and the others continue; the exit code is 1 if any failed.
 import argparse
 import gc
 import logging
+from pathlib import Path
 import random
 import sys
 import time
@@ -46,6 +60,8 @@ from mtp.modeling.device import resolve_device
 from mtp.modeling.e2t import data as e2t_data
 from mtp.modeling.e2t import names
 from mtp.modeling.e2t.config import E2TConfig
+from mtp.modeling.e2t.controls import RERUN_TOLERANCE
+from mtp.modeling.e2t.hallucination import E2THallucStudent, hallucination_checks
 from mtp.modeling.e2t.losses import KD_MODES
 from mtp.modeling.e2t.models import E2TStudent, E2TTeacher
 from mtp.modeling.e2t.results import (
@@ -53,6 +69,7 @@ from mtp.modeling.e2t.results import (
     aggregate_all_folds,
     aggregate_fold,
     check_output_axes,
+    config_dict,
 )
 from mtp.modeling.e2t.tracking import WandbTracker
 from mtp.modeling.e2t.training import train
@@ -89,21 +106,16 @@ def clean_memory():
         torch.cuda.empty_cache()
 
 
-def make_model(cfg, n_channels, out_dim, target_len, teacher=False):
-    """Create an `E2TStudent`, or an `E2TTeacher` if `teacher` is True."""
-    cls = E2TTeacher if teacher else E2TStudent
-    return cls(
-        n_channels=n_channels,
-        out_dim=out_dim,
-        target_len=target_len,
-        model_dim=cfg.model_dim,
-        num_heads=cfg.heads,
-        num_layers=cfg.layers,
-        ff_dim=cfg.ff_dim,
-        dropout=cfg.dropout,
-        sinc_filters=cfg.sinc_filters,
-        sinc_kernel=cfg.sinc_kernel,
-    )
+# Every E2T model class, by the name that a checkpoint saves as "model_class".
+MODEL_CLASSES = {cls.__name__: cls for cls in (E2TStudent, E2TTeacher, E2THallucStudent)}
+
+
+def make_model(cfg, n_channels, out_dim, target_len, cls=E2TStudent):
+    """Create a `cls` model with fresh random weights; see `E2TStudent.from_config`.
+
+    `cls` is one of the classes in `MODEL_CLASSES`.
+    """
+    return cls.from_config(cfg, n_channels, out_dim, target_len)
 
 
 class SubjectRun:
@@ -210,14 +222,23 @@ class SubjectRun:
             k: v.detach().cpu().clone() for k, v in self.make_model().state_dict().items()
         }
 
-    def make_model(self, teacher=False):
-        """Create a model with fresh random weights; see `make_model`."""
-        return make_model(self.cfg, self.n_channels, self.out_dim, self.target_len, teacher)
+    def make_model(self, cls=E2TStudent):
+        """Create a `cls` model with fresh random weights; see `make_model`."""
+        return make_model(self.cfg, self.n_channels, self.out_dim, self.target_len, cls)
 
     def new_student(self):
         """Return an EEG-only student with the initial weights that every student shares."""
         model = self.make_model()
         model.load_state_dict(self.student_init)
+        return model
+
+    def new_halluc_student(self):
+        """Return a hallucination student whose EEG part has the shared initial weights.
+
+        Only its hallucinator and fusion get fresh random weights.
+        """
+        model = self.make_model(E2THallucStudent)
+        model.eeg_model.load_state_dict(self.student_init)
         return model
 
     def fit(self, stage, model, condition, kind, teacher=None, mode=None):
@@ -248,10 +269,38 @@ class SubjectRun:
         )
 
     def test(self, name, model, condition, kind):
-        """Score `model` on the test trials of `condition` and save its predictions."""
+        """Score `model` on the test trials of `condition`, save its predictions and return them."""
         data, split = (self.me, self.me_split) if condition == "ME" else (self.mi, self.mi_split)
         test_dl = self.loaders[condition][2]
-        self.results.evaluate(name, model, test_dl, kind, condition, data, split[2], self.device)
+        return self.results.evaluate(
+            name, model, test_dl, kind, condition, data, split[2], self.device
+        )
+
+    def check_hallucination(self, student, teacher):
+        """Add the hallucination checks of `student` on the ME test trials to the results.
+
+        See `mtp.modeling.e2t.hallucination.hallucination_checks`.
+        """
+        rows = hallucination_checks(
+            student,
+            teacher,
+            self.me,
+            self.me_split,
+            self.results.slices,
+            self.results.scaling,
+            self.cfg.batch_size,
+            self.device,
+            seed=self.cfg.seed,
+        )
+        self.results.hallucination.extend(rows)
+        for row in rows:
+            log.info(
+                "  hallucination %-12s feature R2=%.4f, residual R2=%.4f, teacher r=%.4f",
+                row["imu_features"],
+                row["feature_r2"],
+                row["feature_residual_r2"],
+                row["teacher_r_mean"],
+            )
 
     def save_checkpoint(self, name, model, teacher=False):
         """Save the weights of `model` with `meta`."""
@@ -284,18 +333,175 @@ def train_b2(run):
 def train_teacher(run):
     """Train the teacher on ME EEG and IMU, and return it frozen for distillation."""
     set_seed(run.cfg.seed + SEED_ME_STAGE)
-    teacher = run.fit("ME EEG+IMU teacher", run.make_model(teacher=True), "ME", "teacher")
+    teacher = run.fit("ME EEG+IMU teacher", run.make_model(E2TTeacher), "ME", "teacher")
     teacher.eval().requires_grad_(False)
     run.test(names.TEACHER, teacher, "ME", "teacher")
     run.save_checkpoint(names.TEACHER, teacher, teacher=True)
     return teacher
 
 
+# Settings that change neither the teacher nor the trials it is trained and tested on.
+# A saved teacher is reused only if all the other settings are as in this run.
+NOT_TEACHER_SETTINGS = frozenset(
+    {
+        # The folders and folds. The data are compared instead (`reuse_teacher`).
+        *("data_dir", "results_dir", "folds", "reuse_teacher_from"),
+        # MI training, and the students.
+        *("mi_epochs", "mi_lr", "new_task_corr_weight", "feature_weight", "traj_weight"),
+        *("temporal_weight", "b1", "b2", "feature_kd", "new_kd"),
+        *("halluc_kd", "halluc_weight", "halluc_head", "halluc_time", "halluc_mi"),
+        # What is saved and logged, and where the run computes.
+        *("checkpoints", "predictions", "plots", "plot_trials", "log_every", "wandb"),
+        *("torch_threads", "device"),
+    }
+)
+# What a teacher checkpoint saves about the trials, their windows and their scaling.
+TEACHER_DATA_KEYS = (
+    *("fold", "n_folds", "output_axes", "target_len", "window_slices"),
+    *("target_mean", "target_std", "imu_mean", "imu_std"),
+)
+
+
+def teacher_setting_differences(saved, cfg):
+    """Return the names of the teacher settings in which `saved` differs from `cfg`.
+
+    Parameters
+    ----------
+    saved : dict
+        The "configuration" of a checkpoint. A setting that it lacks was added after the
+        checkpoint was made, so that run had the setting's default behaviour.
+    cfg : E2TConfig
+
+    Returns
+    -------
+    list of str
+        Settings that are not in `NOT_TEACHER_SETTINGS`.
+    """
+    defaults, current = config_dict(E2TConfig()), config_dict(cfg)
+    return [
+        name
+        for name, value in current.items()
+        if name not in NOT_TEACHER_SETTINGS and saved.get(name, defaults[name]) != value
+    ]
+
+
+def _same(saved, current):
+    saved, current = np.asarray(saved), np.asarray(current)
+    if saved.shape != current.shape:
+        return False
+    if saved.dtype.kind in "biuf" and current.dtype.kind in "biuf":
+        # The scaling may differ by rounding when another NumPy version computed it.
+        return bool(np.allclose(saved, current))
+    return bool((saved == current).all())
+
+
+def teacher_data_differences(ckpt, run, source):
+    """Return what differs between the data of a saved teacher and those of `run`.
+
+    Parameters
+    ----------
+    ckpt : dict
+        A saved teacher checkpoint.
+    run : SubjectRun
+    source : Path
+        The subject's folder of the run that saved the teacher, with ``split_indices.npz``.
+
+    Returns
+    -------
+    list of str
+        Keys of `TEACHER_DATA_KEYS`, and "<split> trials" for each split, such as
+        "me_train", whose trials differ.
+    """
+    differences = [
+        k for k in TEACHER_DATA_KEYS if k not in ckpt or not _same(ckpt[k], run.meta[k])
+    ]
+    saved = np.load(source / "split_indices.npz")
+    current = {
+        f"{condition}_{part}": idx
+        for condition, split in (("me", run.me_split), ("mi", run.mi_split))
+        for part, idx in zip(("train", "val", "test"), split)
+    }
+    differences += [
+        f"{key} trials" for key, idx in current.items() if not np.array_equal(saved[key], idx)
+    ]
+    return differences
+
+
+def reuse_teacher(run, source):
+    """Load the teacher that an earlier run saved for this subject and fold, and test it.
+
+    The teacher is used only if the earlier run had the same settings, apart from
+    `NOT_TEACHER_SETTINGS`, the same trials in each split and the same windows and
+    scaling, and if the teacher gives its saved ME test predictions again to within
+    `RERUN_TOLERANCE` of each output's standard deviation. It is then tested and saved
+    like a trained teacher, so on the same device and with the same library versions
+    the other models get the results of a run that trains it.
+
+    Parameters
+    ----------
+    run : SubjectRun
+    source : Path
+        The subject's folder in the fold folder of the earlier run.
+
+    Returns
+    -------
+    E2TTeacher
+        Frozen, on the run's device.
+
+    Raises
+    ------
+    FileNotFoundError
+        If the earlier run saved no teacher or no split for this subject and fold.
+    ValueError
+        If any of the conditions above is not met.
+    """
+    path = Path(source) / "checkpoints" / f"{names.TEACHER}.pt"
+    log.info("  reusing the teacher in %s", path)
+    # Our own checkpoints: besides the weights they hold NumPy arrays (the scaling).
+    ckpt = torch.load(path, map_location="cpu", weights_only=False)
+    differences = teacher_setting_differences(ckpt["configuration"], run.cfg)
+    differences += teacher_data_differences(ckpt, run, Path(source))
+    if differences:
+        raise ValueError(
+            f"Cannot reuse the teacher in {path}: it differs from this run in "
+            + ", ".join(differences)
+        )
+    teacher = run.make_model(E2TTeacher)
+    teacher.load_state_dict(ckpt["model_state_dict"])
+    teacher.to(run.device).eval().requires_grad_(False)
+    pred = run.test(names.TEACHER, teacher, "ME", "teacher")
+
+    saved_path = Path(source) / "predictions" / f"{names.TEACHER}_ME_test.npz"
+    if saved_path.exists():
+        saved = np.load(saved_path)["predicted"]
+        worst = (np.abs(pred - saved).max(axis=(0, 1)) / run.meta["target_std"].ravel()).max()
+        if worst > RERUN_TOLERANCE:
+            raise ValueError(
+                f"The teacher in {path} differs from its saved ME test predictions by "
+                f"{worst:.2e} standard deviations"
+            )
+    else:
+        log.warning("  %s is missing, so the reused teacher was not compared", saved_path)
+    run.save_checkpoint(names.TEACHER, teacher, teacher=True)
+    return teacher
+
+
 def train_kd_student(run, teacher, mode):
-    """Distill `teacher` into a student on ME with `mode`, then fine-tune it on MI."""
+    """Distill `teacher` into a student on ME with `mode`, then fine-tune it on MI.
+
+    Mode "halluc" trains an `E2THallucStudent`. After distillation, its IMU-like features
+    are checked on the ME test trials (`SubjectRun.check_hallucination`), and its MI
+    fine-tuning keeps the parts that ``cfg.halluc_mi`` names.
+    """
     set_seed(run.cfg.seed + SEED_KD_STAGE)
-    model = run.fit(f"ME KD {mode}", run.new_student(), "ME", "kd", teacher=teacher, mode=mode)
+    # Built after the seed is set, so the new layers of the hallucination student start
+    # from the same weights whichever other models are trained.
+    student = run.new_halluc_student() if mode == "halluc" else run.new_student()
+    model = run.fit(f"ME KD {mode}", student, "ME", "kd", teacher=teacher, mode=mode)
     run.test(names.KD_ON_ME[mode], model, "ME", "kd")
+    if mode == "halluc":
+        run.check_hallucination(model, teacher)
+        model.freeze_for_mi(run.cfg.halluc_mi)
     # Distillation stops here: MI fine-tuning and testing use EEG and MI targets only.
     set_seed(run.cfg.seed + SEED_MI_STAGE)
     model = run.fit(f"{mode} KD -> MI", model, "MI", "mi")
@@ -309,7 +515,8 @@ def run_subject(cfg, subject, fold, fold_dir, device, tracker=None):
     """Train and test every model for one subject in one fold, and save the results.
 
     The order of the seeds, models and training stages is the same as in our original
-    script, so the results match it.
+    script, so the results match it. With ``cfg.reuse_teacher_from``, the teacher is
+    loaded (`reuse_teacher`) instead of trained.
 
     Parameters
     ----------
@@ -337,8 +544,11 @@ def run_subject(cfg, subject, fold, fold_dir, device, tracker=None):
         train_b1(run)
     if cfg.b2:
         train_b2(run)
-    teacher = train_teacher(run)
-    kd_enabled = {"feature": cfg.feature_kd, "new": cfg.new_kd}
+    if cfg.reuse_teacher_from:
+        teacher = reuse_teacher(run, Path(cfg.reuse_teacher_from) / f"fold_{fold}" / subject)
+    else:
+        teacher = train_teacher(run)
+    kd_enabled = {"feature": cfg.feature_kd, "new": cfg.new_kd, "halluc": cfg.halluc_kd}
     for mode in KD_MODES:
         if kd_enabled[mode]:
             train_kd_student(run, teacher, mode)
@@ -401,6 +611,8 @@ def log_settings(cfg, device, subjects):
     """Log the settings of the run, with a warning when the IMU is also an output."""
     if cfg.wandb:
         log.info("Logging each subject and fold to wandb")
+    if cfg.reuse_teacher_from:
+        log.info("Loading the teachers from %s instead of training them", cfg.reuse_teacher_from)
     if any(axis.startswith("IMU_") for axis in cfg.output_axes):
         log.warning(
             "The IMU signals are both teacher inputs and outputs, so the teacher can copy "

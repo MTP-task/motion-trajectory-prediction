@@ -4,7 +4,8 @@ Results go to ``<results_dir>/fold_<k>/<subject>/``: ``summary.csv``,
 ``axis_metrics.csv``, ``training_history.csv``, ``run_config.json`` (with the code and
 library versions from `mtp.provenance`), ``split_indices.npz``, ``SUCCESS.json`` and the folders ``predictions``,
 ``checkpoints`` and ``plots``. Each fold folder and the results folder also contain tables
-that combine all finished subjects and folds.
+that combine all finished subjects and folds. Runs with ``--halluc-kd`` also write
+``hallucination.csv``, and the results folder combines these files.
 """
 
 from dataclasses import asdict
@@ -48,6 +49,9 @@ class SubjectResults:
     ----------
     history, summary, axes : list of dict
         Rows of ``training_history.csv``, ``summary.csv`` and ``axis_metrics.csv``.
+    hallucination : list of dict
+        Rows of ``hallucination.csv``, which is written only if there are any (see
+        `mtp.modeling.e2t.hallucination.hallucination_checks`).
     """
 
     def __init__(self, cfg, subject, fold, outdir, scaling, slices, tracker=None):
@@ -59,6 +63,7 @@ class SubjectResults:
         self.slices = slices
         self.tracker = tracker
         self.history, self.summary, self.axes = [], [], []
+        self.hallucination = []
 
     def evaluate(self, name, model, loader, kind, task, data, test_idx, device):
         """Score a model on the test trials of one condition and save its predictions.
@@ -79,6 +84,11 @@ class SubjectResults:
         data : ConditionData
         test_idx : ndarray of int
         device : str
+
+        Returns
+        -------
+        ndarray, shape (n_test_trials, n_steps, n_outputs)
+            The prediction of each test trial, in velocity units.
         """
         y_mu, y_sd = self.scaling["target_mean"], self.scaling["target_std"]
         windows = predict(model, loader, kind, device)
@@ -110,6 +120,7 @@ class SubjectResults:
             results["rmse_mean"],
             results["mae_mean"],
         )
+        return pred
 
     def _plot(self, name, true, pred, names):
         import matplotlib
@@ -152,6 +163,7 @@ class SubjectResults:
                     k: v.detach().cpu().clone() for k, v in model.state_dict().items()
                 },
                 "model_name": name,
+                "model_class": type(model).__name__,
                 "subject": self.subject,
                 "requires_imu": teacher,
                 "architecture": "E2T SincConv Conv1d Transformer with privileged ME-only IMU",
@@ -171,6 +183,15 @@ class SubjectResults:
         pd.DataFrame(self.summary).to_csv(self.outdir / "summary.csv", index=False)
         pd.DataFrame(self.axes).to_csv(self.outdir / "axis_metrics.csv", index=False)
         pd.DataFrame(self.history).to_csv(self.outdir / "training_history.csv", index=False)
+        halluc_path = self.outdir / "hallucination.csv"
+        if self.hallucination:
+            ids = {"subject": self.subject, "fold": self.fold}
+            pd.DataFrame([ids | row for row in self.hallucination]).to_csv(
+                halluc_path, index=False
+            )
+        else:
+            # A file from an earlier run in this folder would not match the other tables.
+            halluc_path.unlink(missing_ok=True)
         output_axes = self.cfg.output_axes
         run_config = {
             **config_dict(self.cfg),
@@ -237,10 +258,16 @@ def aggregate_all_folds(root):
 
     Writes ``*_all_folds.csv`` for each table, and ``summary_mean_std_by_subject.csv``
     and ``axis_metrics_mean_std_by_subject.csv`` with the mean, SD and count of each
-    metric over folds, per subject, model and test task (and axis).
+    metric over folds, per subject, model and test task (and axis). If any subject has
+    ``hallucination.csv``, these files are combined into ``hallucination_all_folds.csv``.
     """
     root = Path(root)
     subject_dirs = [p.parent for p in sorted(root.glob("fold_*/*/SUCCESS.json"))]
+    halluc = _finished_tables(subject_dirs, "hallucination")
+    if not halluc.empty:
+        halluc.to_csv(root / "hallucination_all_folds.csv", index=False)
+    else:
+        (root / "hallucination_all_folds.csv").unlink(missing_ok=True)
     for name in TABLES:
         all_rows = _finished_tables(subject_dirs, name)
         all_rows.to_csv(root / f"{name}_all_folds.csv", index=False)

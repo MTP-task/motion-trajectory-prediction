@@ -208,14 +208,20 @@ def other_eeg_sources(ids, kind, rng):
 
 
 def load_model(path, cfg, n_channels, device):
-    """Load a saved E2T student and the scaling it was trained with."""
-    from mtp.modeling.e2t.train import make_model
+    """Load a saved E2T student and the scaling it was trained with.
+
+    The student is of the class that its checkpoint names, for example an
+    `E2THallucStudent`; see `mtp.modeling.e2t.train.MODEL_CLASSES`.
+    """
+    from mtp.modeling.e2t.train import MODEL_CLASSES, make_model
 
     # Our own checkpoints: besides the weights they hold NumPy arrays (the scaling).
     ckpt = torch.load(path, map_location="cpu", weights_only=False)
     if list(ckpt["output_axes"]) != cfg.output_axes:
         raise ValueError(f"{path} holds different output axes than the run configuration")
-    model = make_model(cfg, n_channels, len(ckpt["output_axes"]), ckpt["target_len"])
+    # Checkpoints saved before "model_class" existed hold only E2TStudent MI models.
+    cls = MODEL_CLASSES[ckpt.get("model_class", "E2TStudent")]
+    model = make_model(cfg, n_channels, len(ckpt["output_axes"]), ckpt["target_len"], cls)
     model.load_state_dict(ckpt["model_state_dict"])
     return model.to(device).eval(), ckpt
 

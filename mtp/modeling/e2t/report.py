@@ -10,11 +10,14 @@ folder and writes to ``<results-dir>/report/``:
 - ``axes_MI.csv``, ``axes_ME.csv``: per axis, the mean r of each model.
 - ``paired_MI.csv``: paired comparisons of the MI models: mean difference in r with
   its 95% confidence interval, the paired t-test p value (not adjusted) and how many
-  subjects improved.
+  subjects improved. The hallucination student (``--halluc-kd``) is compared with B2
+  and with New KD when the results have it.
 - ``axis_tests_MI.csv``: the same comparisons per axis, with p values adjusted for
   the number of axes by Holm's method.
 - ``axes_MI_B1_vs_B2.png`` and ``axes_MI_B2_vs_KD.png``: r per axis, mean ± SD over
   subjects, with the subjects as dots and stars for Holm-adjusted p < .05, .01, .001.
+  A figure is left out when the results have none of its models, as the results of a
+  run that trains only the hallucination student have not.
 
 Every subject counts once: its score is the mean over the folds it finished. Only
 subjects with the same folds finished for all models are compared.
@@ -34,13 +37,21 @@ MI_MODELS = {name: names.LABELS[name] for name in names.MI_MODELS}
 ME_MODELS = {name: names.LABELS[name] for name in names.ME_MODELS}
 FEATURE_KD_TO_MI = names.KD_TO_MI["feature"]
 NEW_KD_TO_MI = names.KD_TO_MI["new"]
-# (better, worse): the first model's r minus the second's.
+HALLUC_KD_TO_MI = names.KD_TO_MI["halluc"]
+# (better, worse): the first model's r minus the second's. A comparison is left out when
+# the results lack one of its models, as they lack the hallucination student unless the
+# run used --halluc-kd.
 MI_COMPARISONS = [
     (names.B2_ME_TO_MI, names.B1_MI_ONLY),
     (FEATURE_KD_TO_MI, names.B2_ME_TO_MI),
     (NEW_KD_TO_MI, names.B2_ME_TO_MI),
     (NEW_KD_TO_MI, FEATURE_KD_TO_MI),
+    (HALLUC_KD_TO_MI, names.B2_ME_TO_MI),
+    (HALLUC_KD_TO_MI, NEW_KD_TO_MI),
 ]
+# The keys of `paired_comparison`, so that a table without comparisons still has its
+# columns and can be read back.
+COMPARISON_COLUMNS = ["mean_diff", "ci_low", "ci_high", "p", "improved", "n"]
 
 
 def subject_means(df, keys):
@@ -151,7 +162,7 @@ def paired_table(summary, task="MI", comparisons=MI_COMPARISONS):
         rows.append(
             {"comparison": f"{label[a]} vs {label[b]}", **paired_comparison(wide[a], wide[b])}
         )
-    return pd.DataFrame(rows)
+    return pd.DataFrame(rows, columns=["comparison", *COMPARISON_COLUMNS])
 
 
 def axis_tests(axes, task="MI", comparisons=MI_COMPARISONS):
@@ -172,7 +183,7 @@ def axis_tests(axes, task="MI", comparisons=MI_COMPARISONS):
         for r, ph in zip(part, p_holm):
             r["p_holm"] = ph
         rows.extend(part)
-    return pd.DataFrame(rows)
+    return pd.DataFrame(rows, columns=["comparison", "axis", *COMPARISON_COLUMNS, "p_holm"])
 
 
 def _stars(p):
@@ -268,20 +279,26 @@ def make_report(results_dir):
 
     n = summary["subject"].nunique()
     folds = summary["fold"].nunique()
-    axis_figure(
-        axes,
-        [names.B1_MI_ONLY, names.B2_ME_TO_MI],
-        tests,
-        f"E2T — MI — B1 MI-only vs B2 ME→MI ({n} subjects, {folds} folds)",
-        out / "axes_MI_B1_vs_B2.png",
-    )
-    axis_figure(
-        axes,
-        [names.B2_ME_TO_MI, FEATURE_KD_TO_MI, NEW_KD_TO_MI],
-        tests,
-        f"E2T — MI — B2 ME→MI vs Feature KD vs New KD ({n} subjects, {folds} folds)",
-        out / "axes_MI_B2_vs_KD.png",
-    )
+    mi_models = set(axes.loc[axes["task"] == "MI_test", "model"])
+    figures = [
+        ([names.B1_MI_ONLY, names.B2_ME_TO_MI], "B1 MI-only vs B2 ME→MI", "axes_MI_B1_vs_B2.png"),
+        (
+            [names.B2_ME_TO_MI, FEATURE_KD_TO_MI, NEW_KD_TO_MI],
+            "B2 ME→MI vs Feature KD vs New KD",
+            "axes_MI_B2_vs_KD.png",
+        ),
+    ]
+    for models, compared, filename in figures:
+        # Without any of its models, the figure would have no points.
+        if mi_models.isdisjoint(models):
+            continue
+        axis_figure(
+            axes,
+            models,
+            tests,
+            f"E2T — MI — {compared} ({n} subjects, {folds} folds)",
+            out / filename,
+        )
     return out
 
 

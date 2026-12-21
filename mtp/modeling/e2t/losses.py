@@ -1,11 +1,11 @@
-"""Losses of the E2T experiment: the regression loss and the two distillation losses."""
+"""Losses of the E2T experiment: the regression loss and the distillation losses."""
 
 import torch
 import torch.nn.functional as F
 
 from mtp.modeling.metrics import sequence_corrcoef
 
-KD_MODES = ("feature", "new")
+KD_MODES = ("feature", "new", "halluc")
 
 
 def task_loss(y_pred, y, corr_weight=0.10):
@@ -74,15 +74,24 @@ def kd_student_loss(student, teacher, eeg, imu, y, mode, cfg):
             + traj_weight * Huber(y_s, y_t) + temporal_weight * (1 - CCC(y_s, y_t))
 
     where shared_t are the teacher's EEG-only features before fusion and P is the
-    student's `feature_projector`. The teacher's outputs never receive gradients.
+    student's `feature_projector`.
+
+    ``mode="halluc"`` (the hallucination student,
+    `mtp.modeling.e2t.hallucination.E2THallucStudent`)::
+
+        the "new" loss + halluc_weight * MSE(imu_hat_s, imu_t)
+
+    where imu_hat_s are the student's IMU-like features and imu_t the teacher's
+    features of the real IMU. The teacher's outputs never receive gradients.
 
     Parameters
     ----------
-    student : E2TStudent
+    student : E2TStudent or E2THallucStudent
+        An `E2THallucStudent` for mode "halluc".
     teacher : E2TTeacher
     eeg, imu, y : Tensor
         One ME batch.
-    mode : {"feature", "new"}
+    mode : {"feature", "new", "halluc"}
     cfg : E2TConfig
         Gives the loss weights.
 
@@ -90,7 +99,8 @@ def kd_student_loss(student, teacher, eeg, imu, y, mode, cfg):
     -------
     loss : Tensor
     components : dict of float
-        "supervised", "feature_kd", "trajectory_kd", "temporal_kd" and "total".
+        "supervised", "feature_kd", "trajectory_kd", "temporal_kd", "halluc_kd" (mode
+        "halluc" only) and "total".
     """
     if mode not in KD_MODES:
         raise ValueError(f"Unknown KD mode: {mode}")
@@ -99,7 +109,7 @@ def kd_student_loss(student, teacher, eeg, imu, y, mode, cfg):
         teacher_pred, t, _ = teacher(eeg, imu, return_features=True)
     # The terms are computed in the same order as in our original script, which fixes
     # the order in which their gradients are summed.
-    if mode == "new":
+    if mode in ("new", "halluc"):
         supervised = task_loss(student_pred, y, cfg.new_task_corr_weight)
         feat = F.l1_loss(student.feature_projector(s["shared"]), t["shared"])
         trajectory = F.smooth_l1_loss(student_pred, teacher_pred, beta=0.5)
@@ -120,6 +130,10 @@ def kd_student_loss(student, teacher, eeg, imu, y, mode, cfg):
         "feature_kd": feat,
         "trajectory_kd": trajectory,
         "temporal_kd": temporal,
-        "total": total,
     }
+    if mode == "halluc":
+        halluc = F.mse_loss(s["imu_hat"], t["imu"])
+        total = total + cfg.halluc_weight * halluc
+        components["halluc_kd"] = halluc
+    components["total"] = total
     return total, {k: float(v.detach()) for k, v in components.items()}

@@ -93,7 +93,29 @@ class E2TConfig:
         What selects the best epoch: total validation loss, its supervised part, or
         the mean validation correlation.
     b1, b2, feature_kd, new_kd : bool
-        Which student models to train. The teacher is always trained.
+        Which student models to train. The teacher is always trained, unless
+        `reuse_teacher_from` is given.
+    halluc_kd : bool
+        Also train the hallucination student (`mtp.modeling.e2t.hallucination`), after
+        the other students. Off by default; it does not change the other models.
+    halluc_weight : float
+        Hallucination student only: weight of the MSE between its IMU-like features and
+        the teacher's IMU features, which the loss compares on ME trials only.
+    halluc_head : {"linear", "mlp", "conv"}
+        Kind of hallucinator; see `mtp.modeling.e2t.hallucination.ImuHallucinator`.
+    halluc_time : bool
+        Give the hallucinator the position within the window: the position code that
+        the Transformer adds later is added to the EEG features it receives. With
+        sliding windows, this is not the time within the trial, because windows that
+        start at different times get the same code; it is the time within the trial
+        only with `whole_epochs`. Off by default.
+    halluc_mi : {"freeze", "train", "freeze_fusion"}
+        What MI fine-tuning of the hallucination student keeps as it was learned on
+        ME: the hallucinator, nothing, or the hallucinator and the fusion.
+    reuse_teacher_from : str
+        Results folder of an earlier run. If given, each subject and fold loads the
+        teacher that this run saved, instead of training it again; see
+        `mtp.modeling.e2t.train.reuse_teacher`. Empty trains the teacher.
     checkpoints, predictions, plots : bool
         Save model weights, test predictions and MI plots.
     plot_trials : int
@@ -156,6 +178,20 @@ class E2TConfig:
     b2: bool = True
     feature_kd: bool = True
     new_kd: bool = True
+    halluc_kd: bool = False
+    halluc_weight: float = 0.8
+    halluc_head: str = field(default="linear", metadata={"choices": ("linear", "mlp", "conv")})
+    halluc_time: bool = False
+    halluc_mi: str = field(
+        default="freeze", metadata={"choices": ("freeze", "train", "freeze_fusion")}
+    )
+    reuse_teacher_from: str = field(
+        default="",
+        metadata={
+            "help": "results folder of an earlier run whose saved teachers to load "
+            "instead of training them; default: train the teacher"
+        },
+    )
     checkpoints: bool = True
     predictions: bool = True
     plots: bool = True
@@ -200,7 +236,14 @@ class E2TConfig:
             "teacher_eeg_aux_weight",
             "task_corr_weight",
             "new_task_corr_weight",
+            "halluc_weight",
         )
+        if self.reuse_teacher_from and (
+            Path(self.reuse_teacher_from).resolve() == self.results_dir.resolve()
+        ):
+            # This run writes new tables into results_dir, which would replace the
+            # tables of the run that the teachers come from.
+            raise ValueError("reuse_teacher_from must be another folder than results_dir")
 
     def _stream_axes(self) -> list[str]:
         return [
